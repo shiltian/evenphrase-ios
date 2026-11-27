@@ -202,7 +202,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     toolbar.microphoneEnabled = enabled
     toolbar.status = issue?.message
     toolbar.recovery = issue?.settingsDestination
-    toolbar.audioLevel = nil
+    toolbar.audioLevels.removeAll()
     toolbar.languages = .init(model: model, selected: settings.languages(for: model))
     if enabled, setupIssue == nil, microphone == nil { prepareMicrophone() }
   }
@@ -342,7 +342,7 @@ final class KeyboardViewController: KeyboardInputViewController {
         }
         showRecording(active)
         if showsAudioLevel {
-          toolbar.audioLevel = min(1, Float(peak) / 16_384)
+          toolbar.appendAudioLevel(min(1, Float(peak) / 16_384))
         }
       }
       stream.append(audio)
@@ -412,7 +412,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     toolbar.phase = .finishing
     toolbar.preview = nil
     toolbar.microphoneEnabled = false
-    toolbar.audioLevel = nil
+    toolbar.audioLevels.removeAll()
     toolbar.status = "Transcribing…"
     deadline?.cancel()
     let id = active.id

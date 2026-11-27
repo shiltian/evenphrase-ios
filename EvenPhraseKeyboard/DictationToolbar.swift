@@ -14,18 +14,29 @@ final class DictationToolbar {
   }
 
   static let height: CGFloat = 50
+  private static let waveformSampleCount = 7
 
   var phase = Phase.idle
   var microphoneEnabled = false
   var status: String?
   var preview: String?
-  var audioLevel: Float?
+  var audioLevels: [Float] = []
   var languages: Languages?
   var recovery: SettingsDestination?
 
   @ObservationIgnored var onMicrophoneTap: (() -> Void)?
   @ObservationIgnored var onCancel: (() -> Void)?
   @ObservationIgnored var onLanguageChange: ((SpeechLanguage?, SpeechModel) -> Void)?
+
+  func appendAudioLevel(_ level: Float) {
+    var levels = audioLevels
+    if levels.isEmpty {
+      levels = Array(repeating: 0, count: Self.waveformSampleCount)
+    }
+    levels.removeFirst()
+    levels.append(level)
+    audioLevels = levels
+  }
 }
 
 struct DictationToolbarView: View {
@@ -162,11 +173,16 @@ private struct DictationFeedbackView: View {
   var body: some View {
     VStack(spacing: 3) {
       if let status = toolbar.status {
-        Text(status)
-          .font(.subheadline)
-          .lineLimit(1)
-          .minimumScaleFactor(0.75)
-          .accessibilityIdentifier("dictation-status")
+        HStack(spacing: 7) {
+          if !toolbar.audioLevels.isEmpty {
+            AudioLevelWaveform(levels: toolbar.audioLevels)
+          }
+          Text(status)
+            .font(.subheadline)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .accessibilityIdentifier("dictation-status")
+        }
       }
       if let preview = toolbar.preview, !preview.isEmpty {
         Text(preview)
@@ -176,13 +192,27 @@ private struct DictationFeedbackView: View {
           .truncationMode(.head)
           .accessibilityIdentifier("dictation-preview")
       }
-      if let level = toolbar.audioLevel {
-        ProgressView(value: level)
-          .tint(.indigo)
-          .frame(maxWidth: 148)
-          .accessibilityHidden(true)
-      }
     }
     .frame(maxWidth: .infinity)
+  }
+}
+
+private struct AudioLevelWaveform: View {
+  let levels: [Float]
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    HStack(spacing: 2) {
+      ForEach(levels.indices, id: \.self) { index in
+        let recency = Double(index + 1) / Double(levels.count)
+        Capsule()
+          .fill(Color.indigo.opacity(0.45 + 0.55 * recency))
+          .frame(width: 3, height: 3 + 12 * CGFloat(levels[index].squareRoot()))
+      }
+    }
+    .frame(height: 15)
+    .fixedSize(horizontal: true, vertical: false)
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: levels)
+    .accessibilityHidden(true)
   }
 }
