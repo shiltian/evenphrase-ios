@@ -33,6 +33,7 @@
 		A10000000000000000000018 /* DictationIssue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001A /* DictationIssue.swift */; };
 		A10000000000000000000019 /* SettingsDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001B /* SettingsDestination.swift */; };
 		A1000000000000000000001A /* SettingsDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001B /* SettingsDestination.swift */; };
+		A1000000000000000000001B /* SpeechSettingsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001C /* SpeechSettingsViews.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -101,6 +102,7 @@
 		A20000000000000000000019 /* DictationInsertion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationInsertion.swift; sourceTree = "<group>"; };
 		A2000000000000000000001A /* DictationIssue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationIssue.swift; sourceTree = "<group>"; };
 		A2000000000000000000001B /* SettingsDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsDestination.swift; sourceTree = "<group>"; };
+		A2000000000000000000001C /* SpeechSettingsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechSettingsViews.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -131,6 +133,7 @@
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000001 /* EvenPhraseApp.swift */,
+				A2000000000000000000001C /* SpeechSettingsViews.swift */,
 				A20000000000000000000018 /* AppIcon.icon */,
 				A20000000000000000000017 /* Info.plist */,
 			);
@@ -334,6 +337,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000001 /* EvenPhraseApp.swift in Sources */,
+				A1000000000000000000001B /* SpeechSettingsViews.swift in Sources */,
 				A10000000000000000000008 /* VoiceSettings.swift in Sources */,
 				A1000000000000000000000E /* SpeechCatalog.swift in Sources */,
 				A10000000000000000000019 /* SettingsDestination.swift in Sources */,

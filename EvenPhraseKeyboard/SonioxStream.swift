@@ -30,7 +30,10 @@ struct SonioxStream: SpeechSocketSession {
   private let decoder = JSONDecoder()
   private var finalText = ""
 
-  init(modelID: String, apiKey: String, options: DictationOptions, sampleRate: Int) throws {
+  init(
+    modelID: String, apiKey: String, options: DictationOptions, sampleRate: Int,
+    strictLanguageHints: Bool
+  ) throws {
     livePreview = options.livePreview
 
     var request = URLRequest(url: URL(string: "wss://stt-rt.soniox.com/transcribe-websocket")!)
@@ -44,8 +47,14 @@ struct SonioxStream: SpeechSocketSession {
       "num_channels": 1,
       "enable_endpoint_detection": false,
     ]
-    if !options.languageHints.isEmpty { config["language_hints"] = options.languageHints }
-    if !options.vocabulary.isEmpty { config["context"] = ["terms": options.vocabulary] }
+    if !options.languageHints.isEmpty {
+      config["language_hints"] = options.languageHints
+      if strictLanguageHints { config["language_hints_strict"] = true }
+    }
+    var context: [String: Any] = [:]
+    if !options.vocabulary.isEmpty { context["terms"] = options.vocabulary }
+    if !options.recognitionContext.isEmpty { context["text"] = options.recognitionContext }
+    if !context.isEmpty { config["context"] = context }
     configuration = try speechConfigurationMessage(config)
   }
 

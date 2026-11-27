@@ -40,11 +40,11 @@ final class EvenPhraseUITests: XCTestCase {
     enableKeyboard(fullAccess: false)
     for enabled in [false, true] {
       companion.launch()
-      setTypingSwitch("keyboard-auto-capitalization", enabled: enabled)
-      setTypingSwitch("keyboard-caps-lock", enabled: enabled)
-      setTypingSwitch("keyboard-period-shortcut", enabled: enabled)
+      setSwitch("keyboard-auto-capitalization", enabled: enabled)
+      setSwitch("keyboard-caps-lock", enabled: enabled)
+      setSwitch("keyboard-period-shortcut", enabled: enabled)
       if UIDevice.current.userInterfaceIdiom == .phone {
-        setTypingSwitch("keyboard-character-preview", enabled: enabled)
+        setSwitch("keyboard-character-preview", enabled: enabled)
       }
       companion.terminate()
 
@@ -249,6 +249,61 @@ final class EvenPhraseUITests: XCTestCase {
     openToolbarLink("Open EvenPhrase")
   }
 
+  func testModelSettingsFollowSelectedModel() {
+    companion.launch()
+    chooseSpeechProvider("Deepgram")
+    XCTAssertTrue(companion.buttons["Vocabulary Hints"].exists)
+    chooseSpeechLanguages(["yue"])
+    openModelSettings("Nova-3 Multilingual")
+
+    let smartFormatting = companion.switches["model-smart-formatting"]
+    let automaticPunctuation = companion.switches["model-automatic-punctuation"]
+    let spokenPunctuation = companion.switches["model-spoken-punctuation"]
+    setSwitch("model-smart-formatting", enabled: false)
+    setSwitch("model-automatic-punctuation", enabled: false)
+    XCTAssertFalse(spokenPunctuation.isEnabled)
+    setSwitch("model-smart-formatting", enabled: true)
+    XCTAssertFalse(automaticPunctuation.isEnabled)
+    XCTAssertEqual(automaticPunctuation.value as? String, "1")
+    XCTAssertTrue(spokenPunctuation.isEnabled)
+    companion.navigationBars["Nova-3 Multilingual"].buttons.firstMatch.tap()
+
+    chooseSpeechProvider("Soniox")
+    openModelSettings("STT v6 Real-Time")
+    XCTAssertFalse(smartFormatting.exists)
+    let strictHints = companion.switches["model-strict-language-hints"]
+    XCTAssertFalse(strictHints.isEnabled)
+    companion.navigationBars["STT v6 Real-Time"].buttons.firstMatch.tap()
+    chooseSpeechLanguages(["en"])
+    openModelSettings("STT v6 Real-Time")
+    XCTAssertTrue(strictHints.isEnabled)
+    setSwitch("model-strict-language-hints", enabled: true)
+    companion.navigationBars["STT v6 Real-Time"].buttons.firstMatch.tap()
+
+    chooseSpeechProvider("OpenAI")
+    openModelSettings("GPT-Live-Transcribe")
+    XCTAssertFalse(strictHints.exists)
+    XCTAssertTrue(companion.buttons["model-transcription-delay"].exists)
+    let noiseReduction = companion.buttons["model-noise-reduction"]
+    XCTAssertTrue(noiseReduction.exists)
+    noiseReduction.tap()
+    companion.buttons["Near Field"].firstMatch.tap()
+    let strength = companion.sliders["model-noise-reduction-strength"]
+    XCTAssertTrue(strength.waitForExistence(timeout: 5))
+    strength.adjust(toNormalizedSliderPosition: 0.6)
+    companion.navigationBars["GPT-Live-Transcribe"].buttons.firstMatch.tap()
+
+    chooseSpeechProvider("Deepgram")
+    openModelSettings("Nova-3 Multilingual")
+    XCTAssertEqual(smartFormatting.value as? String, "1")
+    setSwitch("model-smart-formatting", enabled: false)
+    XCTAssertEqual(automaticPunctuation.value as? String, "0")
+    setSwitch("model-automatic-punctuation", enabled: true)
+
+    companion.launchArguments = []
+    companion.launch()
+  }
+
   func testSonioxAndOpenAIStreamInPlace() {
     allowMicrophone()
     enableKeyboard()
@@ -361,6 +416,13 @@ final class EvenPhraseUITests: XCTestCase {
     option.tap()
   }
 
+  private func openModelSettings(_ title: String) {
+    let entry = companion.buttons["model-settings"]
+    XCTAssertTrue(entry.waitForExistence(timeout: 5))
+    entry.tap()
+    XCTAssertTrue(companion.navigationBars[title].waitForExistence(timeout: 5))
+  }
+
   private func chooseSpeechLanguages(_ ids: [String]) {
     companion.buttons["speech-languages"].tap()
     let autoDetect = companion.buttons["language-auto"]
@@ -402,7 +464,7 @@ final class EvenPhraseUITests: XCTestCase {
     return key
   }
 
-  private func setTypingSwitch(_ identifier: String, enabled: Bool) {
+  private func setSwitch(_ identifier: String, enabled: Bool) {
     let control = companion.switches[identifier]
     for _ in 0..<5 where !control.isHittable { companion.swipeUp() }
     XCTAssertTrue(control.isHittable, companion.debugDescription)

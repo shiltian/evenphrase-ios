@@ -39,7 +39,8 @@ struct OpenAIStream: SpeechSocketSession {
 
   init(
     modelID: String, apiKey: String, options: DictationOptions, sampleRate: Int,
-    delay: OpenAITranscriptionDelay
+    delay: OpenAITranscriptionDelay, noiseReduction: OpenAINoiseReduction,
+    noiseReductionStrength: Double
   ) throws {
     guard sampleRate == 24_000 else { throw SetupError.unsupportedSampleRate }
     livePreview = options.livePreview
@@ -52,12 +53,21 @@ struct OpenAIStream: SpeechSocketSession {
     var transcription: [String: Any] = ["model": modelID]
     if !options.languageHints.isEmpty { transcription["languages"] = options.languageHints }
     if !options.vocabulary.isEmpty { transcription["keywords"] = options.vocabulary }
+    if !options.recognitionContext.isEmpty { transcription["prompt"] = options.recognitionContext }
     if delay != .automatic { transcription["delay"] = delay.rawValue }
-    let input: [String: Any] = [
+    var input: [String: Any] = [
       "format": ["type": "audio/pcm", "rate": sampleRate],
       "transcription": transcription,
       "turn_detection": NSNull(),
     ]
+    switch noiseReduction {
+    case .automatic: break
+    case .off: input["noise_reduction"] = NSNull()
+    case .nearField, .farField:
+      input["noise_reduction"] = [
+        "type": noiseReduction.rawValue, "strength": noiseReductionStrength,
+      ]
+    }
     configuration = try speechConfigurationMessage([
       "type": "session.update",
       "session": ["type": "transcription", "audio": ["input": input]],

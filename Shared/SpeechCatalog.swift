@@ -26,19 +26,20 @@ enum SpeechProvider: String, CaseIterable, Identifiable {
         [
           SpeechModel(
             provider: self, id: "nova-3", title: "Nova-3 Multilingual",
-            languages: SpeechLanguage.nova3, supportsAutoDetect: true)
+            languages: SpeechLanguage.nova3, supportsAutoDetect: true, settingsKind: .nova3)
         ]
       case .soniox:
         [
           SpeechModel(
             provider: self, id: "stt-rt-v6", title: "STT v6 Real-Time",
-            languages: SpeechLanguage.soniox, supportsAutoDetect: true)
+            languages: SpeechLanguage.soniox, supportsAutoDetect: true, settingsKind: .sonioxV6)
         ]
       case .openAI:
         [
           SpeechModel(
             provider: self, id: "gpt-live-transcribe", title: "GPT-Live-Transcribe",
-            languages: SpeechLanguage.openAI, supportsAutoDetect: true)
+            languages: SpeechLanguage.openAI, supportsAutoDetect: true,
+            settingsKind: .gptLiveTranscribe)
         ]
       }
     return models.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
@@ -46,14 +47,21 @@ enum SpeechProvider: String, CaseIterable, Identifiable {
 }
 
 struct SpeechModel: Identifiable, Equatable {
+  enum SettingsKind {
+    case nova3, sonioxV6, gptLiveTranscribe
+
+    var supportsRecognitionContext: Bool { self != .nova3 }
+  }
+
   let provider: SpeechProvider
   let id: String
   let title: String
   let languages: [SpeechLanguage]
   let supportsAutoDetect: Bool
+  let settingsKind: SettingsKind
 
   var preferredSampleRate: Int? {
-    provider == .openAI ? 24_000 : nil
+    settingsKind == .gptLiveTranscribe ? 24_000 : nil
   }
 
   func languageSelection(matching ids: [String]) -> [SpeechLanguage] {
@@ -131,6 +139,13 @@ struct SpeechLanguage: Identifiable, Equatable {
     sk es sv ta th tr uk ur vi
     """, hintCodes: ["zh": "cmn"])
 
+  static let all: [SpeechLanguage] = {
+    var seen = Set<String>()
+    return SpeechProvider.allCases.flatMap(\.models).flatMap(\.languages)
+      .filter { seen.insert($0.id).inserted }
+      .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+  }()
+
   private static func catalog(_ codes: String, hintCodes: [String: String] = [:])
     -> [SpeechLanguage]
   {
@@ -169,8 +184,47 @@ enum OpenAITranscriptionDelay: String, CaseIterable, Identifiable {
   }
 }
 
+enum OpenAINoiseReduction: String, CaseIterable, Identifiable {
+  case automatic, off
+  case nearField = "near_field"
+  case farField = "far_field"
+
+  static let defaultStrength = 1.0
+  static let strengthRange = 0.0...1.0
+
+  var id: Self { self }
+
+  var title: String {
+    switch self {
+    case .automatic: "Provider Default"
+    case .off: "Off"
+    case .nearField: "Near Field"
+    case .farField: "Far Field"
+    }
+  }
+}
+
+struct DeepgramFormattingOptions {
+  let smartFormatting: Bool
+  let automaticPunctuation: Bool
+  let spokenPunctuation: Bool
+  let numerals: Bool
+  let profanityFilter: Bool
+
+  var punctuationEnabled: Bool { smartFormatting || automaticPunctuation }
+}
+
+enum SpeechModelOptions {
+  case nova3(DeepgramFormattingOptions)
+  case sonioxV6(strictLanguageHints: Bool)
+  case gptLiveTranscribe(
+    delay: OpenAITranscriptionDelay, noiseReduction: OpenAINoiseReduction, strength: Double)
+}
+
 struct DictationOptions {
   let languageHints: [String]
   let vocabulary: [String]
+  let recognitionContext: String
   let livePreview: Bool
+  let modelOptions: SpeechModelOptions
 }

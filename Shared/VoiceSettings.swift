@@ -8,6 +8,7 @@ struct VoiceSettings {
   enum StorageError: LocalizedError {
     case invalidKey
     case invalidVocabulary
+    case invalidRecognitionContext
     case unavailable
 
     var errorDescription: String? {
@@ -15,6 +16,8 @@ struct VoiceSettings {
       case .invalidKey: "Enter an API key without spaces."
       case .invalidVocabulary:
         "Use up to 30 terms and 400 UTF-8 bytes total. Remove any angle brackets."
+      case .invalidRecognitionContext:
+        "Use a brief description of what you’ll dictate, up to 512 UTF-8 bytes."
       case .unavailable: "Couldn’t access EvenPhrase settings or Keychain."
       }
     }
@@ -22,7 +25,6 @@ struct VoiceSettings {
 
   enum Feature: String, CaseIterable {
     case livePreview = "speech-live-preview"
-    case smartFormatting = "deepgram-smart-formatting"
     case autoCapitalization = "keyboard-auto-capitalization"
     case capsLock = "keyboard-caps-lock"
     case periodShortcut = "keyboard-period-shortcut"
@@ -33,7 +35,7 @@ struct VoiceSettings {
 
     var defaultValue: Bool {
       switch self {
-      case .livePreview, .smartFormatting: false
+      case .livePreview: false
       case .autoCapitalization, .capsLock, .periodShortcut, .characterPreview,
         .keySounds, .keyHaptics, .audioLevel:
         true
@@ -49,6 +51,28 @@ struct VoiceSettings {
     try setPreference(enabled, key: feature.rawValue)
   }
 
+  enum ModelFeature: String, CaseIterable {
+    case smartFormatting = "smart-formatting"
+    case automaticPunctuation = "automatic-punctuation"
+    case spokenPunctuation = "spoken-punctuation"
+    case numerals
+    case profanityFilter = "profanity-filter"
+    case strictLanguageHints = "strict-language-hints"
+  }
+
+  func isEnabled(_ feature: ModelFeature, for model: SpeechModel) -> Bool {
+    let key = modelKey(feature.rawValue, for: model)
+    if let value = defaults?.object(forKey: preference(key)) as? Bool { return value }
+    if feature == .smartFormatting, model.provider == .deepgram, model.id == "nova-3" {
+      return defaults?.bool(forKey: preference("deepgram-smart-formatting")) ?? false
+    }
+    return feature == .automaticPunctuation
+  }
+
+  func setEnabled(_ enabled: Bool, for feature: ModelFeature, model: SpeechModel) throws {
+    try setPreference(enabled, key: modelKey(feature.rawValue, for: model))
+  }
+
   var speechSelection: SpeechSelection {
     let values =
       defaults?.dictionary(forKey: preference("speech-selection")) as? [String: String] ?? [:]
@@ -57,45 +81,53 @@ struct VoiceSettings {
   }
 
   func setSpeechSelection(_ selection: SpeechSelection) throws {
+    if defaults?.stringArray(forKey: preference("speech-languages")) == nil {
+      // Keep the previous selection's preferred languages when upgrading.
+      try setPreference(preferredLanguageIDs, key: "speech-languages")
+    }
     try setPreference(
       ["provider": selection.provider.rawValue, "model": selection.model.id],
       key: "speech-selection")
   }
 
+  var preferredLanguages: [SpeechLanguage] {
+    let ids = Set(preferredLanguageIDs)
+    return SpeechLanguage.all.filter { ids.contains($0.id) }
+  }
+
   func languages(for model: SpeechModel) -> [SpeechLanguage] {
-    if let ids = defaults?.stringArray(forKey: preference(languageKey(for: model))) {
-      return model.languageSelection(matching: ids)
+    model.languageSelection(matching: preferredLanguageIDs)
+  }
+
+  private var preferredLanguageIDs: [String] {
+    if let ids = defaults?.stringArray(forKey: preference("speech-languages")) {
+      return ids
     }
-    // Older builds used one language preset across providers.
-    let legacyIDs: [String]
+    let model = speechSelection.model
+    let legacyKey = "speech-languages.\(model.provider.rawValue).\(model.id)"
+    if let ids = defaults?.stringArray(forKey: preference(legacyKey)) {
+      return ids
+    }
     switch defaults?.string(forKey: preference("speech-language")) {
-    case "english": legacyIDs = ["en"]
-    case "mandarin": legacyIDs = ["zh"]
-    case "englishAndMandarin": legacyIDs = ["en", "zh"]
-    default: legacyIDs = []
+    case "english": return ["en"]
+    case "mandarin": return ["zh"]
+    case "englishAndMandarin": return ["en", "zh"]
+    default: return []
     }
-    return model.languageSelection(matching: legacyIDs)
   }
 
   @discardableResult
-  func setLanguages(_ ids: [String], for model: SpeechModel) throws -> [SpeechLanguage] {
-    let selection = model.languageSelection(matching: ids)
-    try setPreference(selection.map(\.id), key: languageKey(for: model))
+  func setLanguages(_ ids: Set<String>) throws -> [SpeechLanguage] {
+    let selection = SpeechLanguage.all.filter { ids.contains($0.id) }
+    try setPreference(selection.map(\.id), key: "speech-languages")
     return selection
   }
 
   @discardableResult
-  func toggleLanguage(_ language: SpeechLanguage, for model: SpeechModel) throws -> [SpeechLanguage]
-  {
-    let current = languages(for: model)
-    var ids = current.map(\.id)
-    if let index = ids.firstIndex(of: language.id) {
-      guard ids.count > 1 || model.supportsAutoDetect else { return current }
-      ids.remove(at: index)
-    } else {
-      ids.append(language.id)
-    }
-    return try setLanguages(ids, for: model)
+  func toggleLanguage(_ language: SpeechLanguage) throws -> [SpeechLanguage] {
+    var ids = Set(preferredLanguageIDs)
+    if !ids.insert(language.id).inserted { ids.remove(language.id) }
+    return try setLanguages(ids)
   }
 
   struct Vocabulary {
@@ -122,22 +154,86 @@ struct VoiceSettings {
     try setPreference(["enabled": enabled, "terms": terms], key: "speech-vocabulary")
   }
 
+  func recognitionContext(for model: SpeechModel) -> String {
+    guard model.settingsKind.supportsRecognitionContext else { return "" }
+    return defaults?.string(forKey: preference(modelKey("recognition-context", for: model))) ?? ""
+  }
+
+  func saveRecognitionContext(_ context: String, for model: SpeechModel) throws {
+    let context = context.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard context.utf8.count <= 512 else { throw StorageError.invalidRecognitionContext }
+    try setPreference(context, key: modelKey("recognition-context", for: model))
+  }
+
   func dictationOptions(for model: SpeechModel) -> DictationOptions {
     let vocabulary = vocabulary
     return DictationOptions(
       languageHints: languages(for: model).map(\.hintCode),
       vocabulary: vocabulary.enabled ? vocabulary.terms : [],
-      livePreview: isEnabled(.livePreview)
+      recognitionContext: recognitionContext(for: model),
+      livePreview: isEnabled(.livePreview),
+      modelOptions: modelOptions(for: model)
     )
   }
 
-  var openAITranscriptionDelay: OpenAITranscriptionDelay {
-    defaults?.string(forKey: preference("openai-transcription-delay"))
-      .flatMap(OpenAITranscriptionDelay.init(rawValue:)) ?? .automatic
+  func openAITranscriptionDelay(for model: SpeechModel) -> OpenAITranscriptionDelay {
+    let saved = defaults?.string(forKey: preference(modelKey("transcription-delay", for: model)))
+    let legacy =
+      model.provider == .openAI && model.id == "gpt-live-transcribe"
+      ? defaults?.string(forKey: preference("openai-transcription-delay")) : nil
+    return (saved ?? legacy).flatMap(OpenAITranscriptionDelay.init(rawValue:)) ?? .automatic
   }
 
-  func setOpenAITranscriptionDelay(_ delay: OpenAITranscriptionDelay) throws {
-    try setPreference(delay.rawValue, key: "openai-transcription-delay")
+  func setOpenAITranscriptionDelay(_ delay: OpenAITranscriptionDelay, for model: SpeechModel) throws
+  {
+    try setPreference(delay.rawValue, key: modelKey("transcription-delay", for: model))
+  }
+
+  func openAINoiseReduction(for model: SpeechModel) -> OpenAINoiseReduction {
+    defaults?.string(forKey: preference(modelKey("noise-reduction", for: model)))
+      .flatMap(OpenAINoiseReduction.init(rawValue:)) ?? .automatic
+  }
+
+  func setOpenAINoiseReduction(_ noiseReduction: OpenAINoiseReduction, for model: SpeechModel)
+    throws
+  {
+    try setPreference(noiseReduction.rawValue, key: modelKey("noise-reduction", for: model))
+  }
+
+  func openAINoiseReductionStrength(for model: SpeechModel) -> Double {
+    let key = modelKey("noise-reduction-strength", for: model)
+    if let value = defaults?.object(forKey: preference(key)) as? Double,
+      OpenAINoiseReduction.strengthRange.contains(value)
+    {
+      return value
+    }
+    return OpenAINoiseReduction.defaultStrength
+  }
+
+  func setOpenAINoiseReductionStrength(_ strength: Double, for model: SpeechModel) throws {
+    try setPreference(strength, key: modelKey("noise-reduction-strength", for: model))
+  }
+
+  private func modelOptions(for model: SpeechModel) -> SpeechModelOptions {
+    switch model.settingsKind {
+    case .nova3:
+      .nova3(
+        DeepgramFormattingOptions(
+          smartFormatting: isEnabled(.smartFormatting, for: model),
+          automaticPunctuation: isEnabled(.automaticPunctuation, for: model),
+          spokenPunctuation: isEnabled(.spokenPunctuation, for: model),
+          numerals: isEnabled(.numerals, for: model),
+          profanityFilter: isEnabled(.profanityFilter, for: model)
+        ))
+    case .sonioxV6:
+      .sonioxV6(strictLanguageHints: isEnabled(.strictLanguageHints, for: model))
+    case .gptLiveTranscribe:
+      .gptLiveTranscribe(
+        delay: openAITranscriptionDelay(for: model),
+        noiseReduction: openAINoiseReduction(for: model),
+        strength: openAINoiseReductionStrength(for: model)
+      )
+    }
   }
 
   func apiKey(for provider: SpeechProvider) throws -> String? {
@@ -188,8 +284,8 @@ struct VoiceSettings {
     preference("\(provider.rawValue)-consent")
   }
 
-  private func languageKey(for model: SpeechModel) -> String {
-    "speech-languages.\(model.provider.rawValue).\(model.id)"
+  private func modelKey(_ field: String, for model: SpeechModel) -> String {
+    "speech-model.\(model.provider.rawValue).\(model.id).\(field)"
   }
 
   private func setPreference(_ value: Any, key: String) throws {

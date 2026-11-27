@@ -7,7 +7,7 @@ EvenPhrase is a bring-your-own-key dictation keyboard for iOS. Tap the microphon
 ## Features
 
 - Stream live dictation through Deepgram Nova-3 Multilingual, Soniox STT v6 Real-Time, or OpenAI GPT-Live-Transcribe.
-- Select one or more speech languages for the current model or use Auto-detect. Add vocabulary hints for names and specialized terms.
+- Set preferred speech languages and vocabulary hints once for all models. Each model uses the languages it supports and falls back to Auto-detect when no hints apply.
 - Turn on live transcript preview and configure the audio meter, key sounds, and haptics.
 - Type with the English QWERTY layout offline, including with Full Access disabled.
 
@@ -23,7 +23,7 @@ You need Xcode with the iOS 26 SDK or later. Development uses Xcode 27.2. EvenPh
 
 1. In EvenPhrase, open **Keyboard Setup** and allow microphone access.
 2. In iOS **Settings → General → Keyboard → Keyboards**, add **EvenPhrase** and enable **Allow Full Access** for dictation.
-3. Choose a provider and model in EvenPhrase, then save a key in **API Key**. **Keyboard Setup** also shows the selected provider’s key status and links to its key editor. Change speech languages and hints under **Dictation**.
+3. Choose a provider and model in EvenPhrase, then save a key in **API Key**. Set **Speech Languages** and **Vocabulary Hints** under **Dictation**. Open **Model Settings** for controls specific to the selected model.
 4. In a supported text field in another app, switch to EvenPhrase using the globe key. Tap the mic to start and the stop square to insert the final text. The ellipsis menu lets you change speech languages or open EvenPhrase settings.
 
 ## Privacy

@@ -21,25 +21,26 @@ enum SpeechStreamFactory {
     model: SpeechModel,
     apiKey: String,
     options: DictationOptions,
-    settings: VoiceSettings,
     sampleRate: Int,
     simulate: Bool,
     receive: @escaping (SpeechStreamEvent) -> Void
   ) throws -> any LiveSpeechStream {
     let session: any SpeechSocketSession
-    switch model.provider {
-    case .deepgram:
+    switch options.modelOptions {
+    case .nova3(let formatting):
       session = DeepgramStream(
         modelID: model.id, apiKey: apiKey, options: options, sampleRate: sampleRate,
-        smartFormatting: settings.isEnabled(.smartFormatting)
+        formatting: formatting
       )
-    case .soniox:
+    case .sonioxV6(let strictLanguageHints):
       session = try SonioxStream(
-        modelID: model.id, apiKey: apiKey, options: options, sampleRate: sampleRate)
-    case .openAI:
+        modelID: model.id, apiKey: apiKey, options: options, sampleRate: sampleRate,
+        strictLanguageHints: strictLanguageHints
+      )
+    case .gptLiveTranscribe(let delay, let noiseReduction, let strength):
       session = try OpenAIStream(
         modelID: model.id, apiKey: apiKey, options: options, sampleRate: sampleRate,
-        delay: settings.openAITranscriptionDelay
+        delay: delay, noiseReduction: noiseReduction, noiseReductionStrength: strength
       )
     }
     return WebSocketSpeechStream(

@@ -30,7 +30,7 @@ struct DeepgramStream: SpeechSocketSession {
 
   init(
     modelID: String, apiKey: String, options: DictationOptions, sampleRate: Int,
-    smartFormatting: Bool
+    formatting: DeepgramFormattingOptions
   ) {
     livePreview = options.livePreview
 
@@ -44,10 +44,21 @@ struct DeepgramStream: SpeechSocketSession {
       URLQueryItem(name: "encoding", value: "linear16"),
       URLQueryItem(name: "sample_rate", value: String(sampleRate)),
       URLQueryItem(name: "channels", value: "1"),
-      URLQueryItem(name: "punctuate", value: "true"),
+      URLQueryItem(name: "punctuate", value: String(formatting.punctuationEnabled)),
       URLQueryItem(name: "endpointing", value: "false"),
     ]
-    if smartFormatting { query.append(URLQueryItem(name: "smart_format", value: "true")) }
+    if formatting.smartFormatting {
+      query.append(URLQueryItem(name: "smart_format", value: "true"))
+    }
+    if formatting.punctuationEnabled, formatting.spokenPunctuation {
+      query.append(URLQueryItem(name: "dictation", value: "true"))
+    }
+    if !formatting.smartFormatting, formatting.numerals {
+      query.append(URLQueryItem(name: "numerals", value: "true"))
+    }
+    if formatting.profanityFilter {
+      query.append(URLQueryItem(name: "profanity_filter", value: "true"))
+    }
     if livePreview { query.append(URLQueryItem(name: "interim_results", value: "true")) }
     query += options.languageHints.map { URLQueryItem(name: "language_hint", value: $0) }
     query += options.vocabulary.map { URLQueryItem(name: "keyterm", value: $0) }

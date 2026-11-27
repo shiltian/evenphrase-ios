@@ -222,9 +222,9 @@ final class KeyboardViewController: KeyboardInputViewController {
     guard settings.speechSelection.model == model else { return }
     do {
       if let language {
-        try settings.toggleLanguage(language, for: model)
+        try settings.toggleLanguage(language)
       } else {
-        try settings.setLanguages([], for: model)
+        try settings.setLanguages([])
       }
       notice = nil
     } catch {
@@ -319,7 +319,7 @@ final class KeyboardViewController: KeyboardInputViewController {
       active.apiKey = nil
       do {
         let stream = try SpeechStreamFactory.make(
-          model: active.model, apiKey: apiKey, options: active.options, settings: settings,
+          model: active.model, apiKey: apiKey, options: active.options,
           sampleRate: sampleRate, simulate: active.simulate
         ) { [weak self] event in self?.receiveSpeechEvent(event, id: id) }
         active.stream = stream
