@@ -1,4 +1,5 @@
 import KeyboardKit
+import OSLog
 import SwiftUI
 import UIKit
 
@@ -17,6 +18,7 @@ final class KeyboardViewController: KeyboardInputViewController {
         let model: SpeechModel
         let options: DictationOptions
         let simulate: Bool
+        let tappedAt: ContinuousClock.Instant
         var apiKey: String?
         var stream: (any LiveSpeechStream)?
         var sampleRate = 0
@@ -24,17 +26,24 @@ final class KeyboardViewController: KeyboardInputViewController {
         var sending = false
         var finishing = false
 
-        init(target: InsertionTarget, model: SpeechModel, options: DictationOptions, apiKey: String, simulate: Bool) {
+        init(
+            target: InsertionTarget, model: SpeechModel, options: DictationOptions, apiKey: String, simulate: Bool,
+            tappedAt: ContinuousClock.Instant
+        ) {
             self.target = target
             self.model = model
             self.options = options
             self.apiKey = apiKey
             self.simulate = simulate
+            self.tappedAt = tappedAt
         }
     }
 
     private let toolbar = DictationToolbar()
     private let settings = VoiceSettings()
+    #if DEBUG
+    private let timingLog = Logger(subsystem: "me.tianshilei.evenphrase.keyboard", category: "DictationTiming")
+    #endif
     private var visible = false
     private var microphone: WebMicrophone?
     private var dictation: Dictation?
@@ -185,11 +194,16 @@ final class KeyboardViewController: KeyboardInputViewController {
 
     private func micTapped() {
         if let dictation {
-            tapHaptic()
-            stopDictation(dictation)
+            if toolbar.phase == .starting {
+                endDictation()
+            } else {
+                tapHaptic()
+                stopDictation(dictation)
+            }
             return
         }
         guard visible, hasFullAccess, closingMicrophone == nil else { return }
+        let tappedAt = ContinuousClock.now
         let model = settings.speechSelection.model
         guard let target = insertionTarget,
               let apiKey = try? settings.apiKey(for: model.provider) else {
@@ -200,13 +214,12 @@ final class KeyboardViewController: KeyboardInputViewController {
 
         let started = Dictation(
             target: target, model: model, options: settings.dictationOptions(for: model),
-            apiKey: apiKey, simulate: settings.usesSimulatedSpeech
+            apiKey: apiKey, simulate: settings.usesSimulatedSpeech, tappedAt: tappedAt
         )
         dictation = started
         notice = nil
-        toolbar.phase = .listening
+        toolbar.phase = .starting
         toolbar.status = "Starting microphone…"
-        tapHaptic()
         microphone?.start(started.id, preferredSampleRate: model.preferredSampleRate)
 
         let id = started.id
@@ -250,6 +263,14 @@ final class KeyboardViewController: KeyboardInputViewController {
             guard let stream = active.stream else { return }
             active.frameCount += audio.count / MemoryLayout<Int16>.size
             if !active.finishing {
+                if toolbar.phase == .starting {
+                    toolbar.phase = .listening
+                    tapHaptic()
+                    #if DEBUG
+                    let elapsed = active.tappedAt.duration(to: .now)
+                    timingLog.debug("Tap to first PCM: \(elapsed.description, privacy: .public)")
+                    #endif
+                }
                 showRecording(active)
                 if showsAudioLevel {
                     toolbar.audioLevel = min(1, Float(peak) / 16_384)

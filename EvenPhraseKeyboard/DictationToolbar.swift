@@ -5,7 +5,7 @@ import SwiftUI
 @Observable
 final class DictationToolbar {
     enum Phase {
-        case idle, listening, finishing
+        case idle, starting, listening, finishing
     }
 
     struct Languages: Equatable {
@@ -47,17 +47,23 @@ struct DictationToolbarView: View {
             DictationFeedbackView(toolbar: toolbar)
 
             Button { toolbar.onMicrophoneTap?() } label: {
-                Image(systemName: toolbar.phase == .idle ? "mic.fill" : "stop.fill")
-                    .font(.system(size: toolbar.phase == .idle ? 24 : 18, weight: .semibold))
-                    .foregroundStyle(toolbar.phase == .idle ? Color.primary : Color.red)
-                    .frame(width: 56, height: 44)
-                    .contentShape(.capsule)
-                    .glassEffect(.regular.tint(tint).interactive(), in: .capsule)
+                Group {
+                    if toolbar.phase == .starting {
+                        ProgressView().accessibilityHidden(true)
+                    } else {
+                        Image(systemName: toolbar.phase == .idle ? "mic.fill" : "stop.fill")
+                            .font(.system(size: toolbar.phase == .idle ? 24 : 18, weight: .semibold))
+                            .foregroundStyle(toolbar.phase == .idle ? Color.primary : Color.red)
+                    }
+                }
+                .frame(width: 56, height: 44)
+                .contentShape(.capsule)
+                .glassEffect(.regular.tint(tint).interactive(), in: .capsule)
             }
             .buttonStyle(.plain)
             .disabled(!toolbar.microphoneEnabled)
             .opacity(toolbar.microphoneEnabled ? 1 : 0.45)
-            .accessibilityLabel(toolbar.phase == .idle ? "Dictate" : "Stop dictation")
+            .accessibilityLabel(microphoneLabel)
             .accessibilityIdentifier("keyboard-microphone")
         }
         .padding(.horizontal, 10)
@@ -65,7 +71,19 @@ struct DictationToolbarView: View {
     }
 
     private var tint: Color {
-        toolbar.phase == .idle ? .indigo.opacity(0.14) : .red.opacity(0.12)
+        switch toolbar.phase {
+        case .idle, .starting: .indigo.opacity(0.14)
+        case .listening, .finishing: .red.opacity(0.12)
+        }
+    }
+
+    private var microphoneLabel: String {
+        switch toolbar.phase {
+        case .idle: "Dictate"
+        case .starting: "Cancel microphone startup"
+        case .listening: "Stop dictation"
+        case .finishing: "Transcribing"
+        }
     }
 
     private var menu: some View {
