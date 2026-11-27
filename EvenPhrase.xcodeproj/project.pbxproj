@@ -45,6 +45,8 @@
 		A10000000000000000000024 /* OpenAIStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* OpenAIStream.swift */; };
 		A10000000000000000000025 /* LiveSpeechStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* LiveSpeechStream.swift */; };
 		A10000000000000000000026 /* SimulatedSpeechSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* SimulatedSpeechSocket.swift */; };
+		A10000000000000000000027 /* KeyboardKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020 /* KeyboardKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000028 /* LicenseKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* LicenseKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -83,6 +85,18 @@
 			name = "Embed Keyboard Extension";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A4000000000000000000000A /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				A10000000000000000000027 /* KeyboardKit.framework in Embed Frameworks */,
+				A10000000000000000000028 /* LicenseKit.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -117,6 +131,8 @@
 		A2000000000000000000001D /* EvenPhraseTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = EvenPhraseTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A2000000000000000000001E /* SpeechAdapterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechAdapterTests.swift; sourceTree = "<group>"; };
 		A2000000000000000000001F /* DictationInsertionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationInsertionTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000020 /* KeyboardKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = KeyboardKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000021 /* LicenseKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = LicenseKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -191,6 +207,8 @@
 				A2000000000000000000001D /* EvenPhraseTests.xctest */,
 				A20000000000000000000009 /* EvenPhraseUITests.xctest */,
 				A2000000000000000000000B /* EvenPhraseTestHost.app */,
+				A20000000000000000000020 /* KeyboardKit.framework */,
+				A20000000000000000000021 /* LicenseKit.framework */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -232,8 +250,8 @@
 			buildConfigurationList = A60000000000000000000002 /* Build configuration list for PBXNativeTarget "EvenPhrase" */;
 			buildPhases = (
 				A40000000000000000000001 /* Sources */,
-				A40000000000000000000008 /* Frameworks */,
 				A40000000000000000000007 /* Resources */,
+				A4000000000000000000000A /* Embed Frameworks */,
 				A40000000000000000000004 /* Embed Keyboard Extension */,
 			);
 			buildRules = (
@@ -242,9 +260,6 @@
 				A80000000000000000000001 /* PBXTargetDependency */,
 			);
 			name = EvenPhrase;
-			packageProductDependencies = (
-				AA0000000000000000000002 /* KeyboardKit */,
-			);
 			productName = EvenPhrase;
 			productReference = A20000000000000000000007 /* EvenPhrase.app */;
 			productType = "com.apple.product-type.application";
@@ -254,6 +269,7 @@
 			buildConfigurationList = A60000000000000000000003 /* Build configuration list for PBXNativeTarget "EvenPhraseKeyboard" */;
 			buildPhases = (
 				A40000000000000000000002 /* Sources */,
+				A40000000000000000000008 /* Frameworks */,
 				A40000000000000000000003 /* Resources */,
 			);
 			buildRules = (
@@ -261,6 +277,9 @@
 			dependencies = (
 			);
 			name = EvenPhraseKeyboard;
+			packageProductDependencies = (
+				AA0000000000000000000002 /* KeyboardKit */,
+			);
 			productName = EvenPhraseKeyboard;
 			productReference = A20000000000000000000008 /* EvenPhraseKeyboard.appex */;
 			productType = "com.apple.product-type.app-extension";
