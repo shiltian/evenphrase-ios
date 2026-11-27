@@ -203,7 +203,8 @@ final class KeyboardViewController: KeyboardInputViewController {
     toolbar.status = issue?.message
     toolbar.recovery = issue?.settingsDestination
     toolbar.audioLevels.removeAll()
-    toolbar.languages = .init(model: model, preferred: settings.preferredLanguages)
+    toolbar.languages =
+      hasFullAccess ? .init(model: model, preferred: settings.preferredLanguages) : nil
     if enabled, setupIssue == nil, microphone == nil { prepareMicrophone() }
   }
 
@@ -219,7 +220,7 @@ final class KeyboardViewController: KeyboardInputViewController {
   }
 
   private func changeLanguage(_ language: SpeechLanguage?, for model: SpeechModel) {
-    guard settings.speechSelection.model == model else { return }
+    guard hasFullAccess, settings.speechSelection.model == model else { return }
     do {
       if let language {
         try settings.toggleLanguage(language)

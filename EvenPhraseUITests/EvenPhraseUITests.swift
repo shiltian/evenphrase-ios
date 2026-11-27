@@ -155,6 +155,11 @@ final class EvenPhraseUITests: XCTestCase {
     letters.tap()
     attachScreen("KeyboardKit typing without Full Access")
 
+    host.buttons["keyboard-menu"].tap()
+    XCTAssertTrue(host.buttons["Open EvenPhrase"].firstMatch.waitForExistence(timeout: 5))
+    XCTAssertFalse(host.buttons["Auto-detect"].exists)
+    XCTAssertFalse(host.buttons["Add Languages"].exists)
+
     enableKeyboard()
     input = openHostField()
     XCTAssertFalse(mic.isEnabled)
