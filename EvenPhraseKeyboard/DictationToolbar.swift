@@ -41,6 +41,8 @@ final class DictationToolbar {
 
 struct DictationToolbarView: View {
   let toolbar: DictationToolbar
+  @Environment(\.colorScheme) private var colorScheme
+  private static let microphoneAccent = Color(red: 0.68, green: 0.74, blue: 0.98)
 
   var body: some View {
     HStack(spacing: 10) {
@@ -50,7 +52,7 @@ struct DictationToolbarView: View {
         Button {
           toolbar.onCancel?()
         } label: {
-          smallControl("xmark")
+          secondaryControl("xmark")
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Cancel dictation")
@@ -87,7 +89,8 @@ struct DictationToolbarView: View {
 
   private var tint: Color {
     switch toolbar.phase {
-    case .idle, .starting: .indigo.opacity(0.14)
+    case .idle, .starting:
+      Self.microphoneAccent.opacity(colorScheme == .dark ? 0.34 : 0.55)
     case .listening, .finishing: .red.opacity(0.12)
     }
   }
@@ -116,8 +119,9 @@ struct DictationToolbarView: View {
         languageMenu(languages)
       }
     } label: {
-      smallControl("ellipsis")
+      secondaryControl("ellipsis")
     }
+    .tint(.primary)
     .accessibilityLabel("Dictation Settings")
     .accessibilityIdentifier("keyboard-menu")
   }
@@ -167,13 +171,12 @@ struct DictationToolbarView: View {
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
 
-  private func smallControl(_ symbol: String) -> some View {
+  private func secondaryControl(_ symbol: String) -> some View {
     Image(systemName: symbol)
       .font(.system(size: 18, weight: .semibold))
-      .foregroundStyle(.primary)
+      .foregroundStyle(Color.secondary)
       .frame(width: 44, height: 44)
-      .contentShape(.circle)
-      .glassEffect(.regular.interactive(), in: .circle)
+      .contentShape(.rect)
   }
 }
 
@@ -181,26 +184,29 @@ private struct DictationFeedbackView: View {
   let toolbar: DictationToolbar
 
   var body: some View {
+    let preview = toolbar.preview.flatMap { $0.isEmpty ? nil : $0 }
     VStack(spacing: 3) {
+      if let preview {
+        Text(preview)
+          .font(.subheadline.weight(.medium))
+          .foregroundStyle(.primary)
+          .lineLimit(1)
+          .truncationMode(.head)
+          .accessibilityIdentifier("dictation-preview")
+      }
       if let status = toolbar.status {
         HStack(spacing: 7) {
           if !toolbar.audioLevels.isEmpty {
             AudioLevelWaveform(levels: toolbar.audioLevels)
           }
           Text(status)
-            .font(.subheadline)
+            .font(preview == nil ? .subheadline : .caption)
+            .monospacedDigit()
+            .foregroundStyle(preview == nil ? .primary : .secondary)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
             .accessibilityIdentifier("dictation-status")
         }
-      }
-      if let preview = toolbar.preview, !preview.isEmpty {
-        Text(preview)
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .lineLimit(1)
-          .truncationMode(.head)
-          .accessibilityIdentifier("dictation-preview")
       }
     }
     .frame(maxWidth: .infinity)

@@ -27,127 +27,133 @@ private final class SettingsAppDelegate: NSObject, UIApplicationDelegate {
   }
 }
 
+private enum SettingsPage: Hashable {
+  case keyboardSetup, speechModel, modelSettings, speechLanguages, vocabularyHints
+  case keyboardPreferences
+  case apiKey(SpeechProvider)
+
+  init(_ destination: SettingsDestination) {
+    switch destination {
+    case .keyboardSetup: self = .keyboardSetup
+    case .apiKey(let provider): self = .apiKey(provider)
+    }
+  }
+}
+
+private enum APIKeyStatus: String {
+  case checking = "Checking…"
+  case required = "Required"
+  case saved = "Saved"
+  case unavailable = "Unavailable"
+
+  init(for provider: SpeechProvider, settings: VoiceSettings) {
+    do {
+      self = try settings.apiKey(for: provider) == nil ? .required : .saved
+    } catch {
+      self = .unavailable
+    }
+  }
+}
+
 private struct SettingsView: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var selection = SpeechSelection()
   @State private var speechLanguages: [SpeechLanguage] = []
   @State private var features: [VoiceSettings.Feature: Bool] = [:]
+  @State private var microphonePermission = AVAudioApplication.shared.recordPermission
+  @State private var keyStatus = APIKeyStatus.checking
   @State private var settingsError = false
-  @State private var path: [SettingsDestination] = []
+  @State private var path: [SettingsPage] = []
   private let settings = VoiceSettings()
 
   var body: some View {
     NavigationStack(path: $path) {
       Form {
         Section {
-          NavigationLink(value: SettingsDestination.keyboardSetup) {
-            Label("Keyboard Setup", systemImage: "keyboard")
+          NavigationLink(value: SettingsPage.keyboardSetup) {
+            if microphonePermission == .granted {
+              Label("Keyboard Setup", systemImage: "keyboard")
+            } else {
+              Label("Allow Microphone", systemImage: "mic")
+            }
           }
           .accessibilityIdentifier("keyboard-setup")
         }
 
-        Section("Speech recognition") {
-          Picker("Provider", selection: providerChoice) {
-            ForEach(SpeechProvider.alphabetical) { provider in
-              Text(provider.title).tag(provider)
+        Section("Speech Recognition") {
+          NavigationLink(value: SettingsPage.speechModel) {
+            LabeledContent("Speech Model") {
+              VStack(alignment: .trailing, spacing: 2) {
+                Text(selection.model.title)
+                  .foregroundStyle(.primary)
+                Text(selection.provider.title)
+                  .font(.subheadline)
+                  .foregroundStyle(.secondary)
+              }
+              .multilineTextAlignment(.trailing)
             }
           }
-          .pickerStyle(.menu)
-          .accessibilityIdentifier("speech-provider")
-
-          Picker("Model", selection: modelChoice) {
-            ForEach(selection.provider.models) { model in
-              Text(model.title).tag(model.id)
-            }
-          }
-          .pickerStyle(.menu)
           .accessibilityIdentifier("speech-model")
 
-          NavigationLink("Model Settings") { ModelSettingsView(model: selection.model) }
-            .accessibilityIdentifier("model-settings")
+          NavigationLink(value: SettingsPage.apiKey(selection.provider)) {
+            LabeledContent("API Key", value: keyStatus.rawValue)
+          }
+          .accessibilityIdentifier("speech-credentials")
 
-          NavigationLink("API Key", value: SettingsDestination.apiKey(selection.provider))
-            .accessibilityIdentifier("speech-credentials")
+          NavigationLink("Model Settings", value: SettingsPage.modelSettings)
+            .accessibilityIdentifier("model-settings")
         }
 
         Section("Dictation") {
-          NavigationLink {
-            SpeechLanguagesView(model: selection.model, selection: $speechLanguages)
-          } label: {
+          NavigationLink(value: SettingsPage.speechLanguages) {
             LabeledContent("Speech Languages", value: speechLanguages.summary)
           }
           .accessibilityIdentifier("speech-languages")
 
-          NavigationLink("Vocabulary Hints") { VocabularyHintsView() }
+          NavigationLink("Vocabulary Hints", value: SettingsPage.vocabularyHints)
 
           Toggle("Live Preview", isOn: enabled(.livePreview))
             .accessibilityIdentifier("speech-live-preview")
+          Toggle("Show Audio Level", isOn: enabled(.audioLevel))
+            .accessibilityIdentifier("keyboard-audio-level")
         }
 
         Section {
-          Toggle("Auto-Capitalization", isOn: enabled(.autoCapitalization))
-            .accessibilityIdentifier("keyboard-auto-capitalization")
-          Toggle("Enable Caps Lock", isOn: enabled(.capsLock))
-            .accessibilityIdentifier("keyboard-caps-lock")
-          Toggle("“.” Shortcut", isOn: enabled(.periodShortcut))
-            .accessibilityIdentifier("keyboard-period-shortcut")
-          if UIDevice.current.userInterfaceIdiom == .phone {
-            Toggle("Character Preview", isOn: enabled(.characterPreview))
-              .accessibilityIdentifier("keyboard-character-preview")
-          }
-          Toggle("Key Sounds", isOn: enabled(.keySounds))
-            .accessibilityIdentifier("keyboard-key-sounds")
-          Toggle("Tap Haptics", isOn: enabled(.keyHaptics))
-            .accessibilityIdentifier("keyboard-key-haptics")
-          Toggle("Show Audio Level", isOn: enabled(.audioLevel))
-            .accessibilityIdentifier("keyboard-audio-level")
-        } header: {
-          Text("Keyboard")
+          NavigationLink("Keyboard", value: SettingsPage.keyboardPreferences)
+            .accessibilityIdentifier("keyboard-preferences")
         } footer: {
           AppInfoFooter()
         }
       }
       .navigationTitle("EvenPhrase")
-      .navigationDestination(for: SettingsDestination.self) { destination in
-        switch destination {
+      .navigationDestination(for: SettingsPage.self) { page in
+        switch page {
         case .keyboardSetup: KeyboardSetupView(provider: selection.provider)
+        case .speechModel: SpeechModelPickerView(selection: selection, select: updateSelection)
+        case .modelSettings: ModelSettingsView(model: selection.model)
+        case .speechLanguages:
+          SpeechLanguagesView(model: selection.model, selection: $speechLanguages)
+        case .vocabularyHints: VocabularyHintsView()
+        case .keyboardPreferences: KeyboardPreferencesView(enabled: enabled)
         case .apiKey(let provider): ProviderCredentialsView(provider: provider)
         }
       }
-      .onOpenURL { url in
-        if let destination = SettingsDestination(url: url) {
-          reloadConfiguration()
-          path = [destination]
-        } else if url == SettingsDestination.homeURL {
-          path.removeAll()
-        }
-      }
       .onAppear(perform: reloadConfiguration)
-      .onChange(of: scenePhase) { _, phase in
-        if phase == .active { reloadConfiguration() }
-      }
-      .alert("Couldn’t save settings", isPresented: $settingsError) {
-        Button("OK", role: .cancel) {}
+    }
+    .onOpenURL { url in
+      reloadConfiguration()
+      if let destination = SettingsDestination(url: url) {
+        path = [SettingsPage(destination)]
+      } else if url == SettingsDestination.homeURL {
+        path.removeAll()
       }
     }
-  }
-
-  private var providerChoice: Binding<SpeechProvider> {
-    Binding(
-      get: { selection.provider },
-      set: { provider in
-        if provider != selection.provider {
-          updateSelection(SpeechSelection(provider: provider))
-        }
-      })
-  }
-
-  private var modelChoice: Binding<String> {
-    Binding(
-      get: { selection.model.id },
-      set: { modelID in
-        updateSelection(SpeechSelection(provider: selection.provider, modelID: modelID))
-      })
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .active { reloadConfiguration() }
+    }
+    .alert("Couldn’t save settings", isPresented: $settingsError) {
+      Button("OK", role: .cancel) {}
+    }
   }
 
   private func enabled(_ feature: VoiceSettings.Feature) -> Binding<Bool> {
@@ -168,15 +174,51 @@ private struct SettingsView: View {
     speechLanguages = settings.preferredLanguages
     features = Dictionary(
       uniqueKeysWithValues: VoiceSettings.Feature.allCases.map { ($0, settings.isEnabled($0)) })
+    microphonePermission = AVAudioApplication.shared.recordPermission
+    keyStatus = APIKeyStatus(for: selection.provider, settings: settings)
   }
 
-  private func updateSelection(_ selection: SpeechSelection) {
+  private func updateSelection(_ selection: SpeechSelection) -> Bool {
+    guard self.selection != selection else { return true }
     do {
       try settings.setSpeechSelection(selection)
       self.selection = selection
+      keyStatus = APIKeyStatus(for: selection.provider, settings: settings)
+      return true
     } catch {
       settingsError = true
+      return false
     }
+  }
+}
+
+private struct KeyboardPreferencesView: View {
+  let enabled: (VoiceSettings.Feature) -> Binding<Bool>
+
+  var body: some View {
+    Form {
+      Section("Typing") {
+        Toggle("Auto-Capitalization", isOn: enabled(.autoCapitalization))
+          .accessibilityIdentifier("keyboard-auto-capitalization")
+        Toggle("Enable Caps Lock", isOn: enabled(.capsLock))
+          .accessibilityIdentifier("keyboard-caps-lock")
+        Toggle("“.” Shortcut", isOn: enabled(.periodShortcut))
+          .accessibilityIdentifier("keyboard-period-shortcut")
+        if UIDevice.current.userInterfaceIdiom == .phone {
+          Toggle("Character Preview", isOn: enabled(.characterPreview))
+            .accessibilityIdentifier("keyboard-character-preview")
+        }
+      }
+
+      Section("Feedback") {
+        Toggle("Key Sounds", isOn: enabled(.keySounds))
+          .accessibilityIdentifier("keyboard-key-sounds")
+        Toggle("Tap Haptics", isOn: enabled(.keyHaptics))
+          .accessibilityIdentifier("keyboard-key-haptics")
+      }
+    }
+    .navigationTitle("Keyboard")
+    .navigationBarTitleDisplayMode(.inline)
   }
 }
 
@@ -390,7 +432,7 @@ private struct KeyboardSetupView: View {
   @Environment(\.openURL) private var openURL
   @Environment(\.scenePhase) private var scenePhase
   @State private var permission = AVAudioApplication.shared.recordPermission
-  @State private var keyStatus = "Checking…"
+  @State private var keyStatus = APIKeyStatus.checking
   private let settings = VoiceSettings()
 
   var body: some View {
@@ -422,8 +464,8 @@ private struct KeyboardSetupView: View {
       }
 
       Section(provider.title) {
-        NavigationLink(value: SettingsDestination.apiKey(provider)) {
-          LabeledContent("API Key", value: keyStatus)
+        NavigationLink(value: SettingsPage.apiKey(provider)) {
+          LabeledContent("API Key", value: keyStatus.rawValue)
         }
         .accessibilityIdentifier("setup-api-key")
       }
@@ -452,10 +494,6 @@ private struct KeyboardSetupView: View {
 
   private func refresh() {
     permission = AVAudioApplication.shared.recordPermission
-    do {
-      keyStatus = try settings.apiKey(for: provider) == nil ? "Required" : "Saved"
-    } catch {
-      keyStatus = "Unavailable"
-    }
+    keyStatus = APIKeyStatus(for: provider, settings: settings)
   }
 }

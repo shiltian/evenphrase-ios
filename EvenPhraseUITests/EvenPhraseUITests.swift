@@ -24,6 +24,11 @@ final class EvenPhraseUITests: XCTestCase {
     enableKeyboard(fullAccess: false)
     for enabled in [false, true] {
       companion.launch()
+      let preferences = companion.buttons["keyboard-preferences"]
+      for _ in 0..<5 where !preferences.isHittable { companion.swipeUp() }
+      XCTAssertTrue(preferences.isHittable, companion.debugDescription)
+      preferences.tap()
+      XCTAssertTrue(companion.navigationBars["Keyboard"].waitForExistence(timeout: 5))
       setSwitch("keyboard-auto-capitalization", enabled: enabled)
       setSwitch("keyboard-caps-lock", enabled: enabled)
       setSwitch("keyboard-period-shortcut", enabled: enabled)
@@ -55,7 +60,8 @@ final class EvenPhraseUITests: XCTestCase {
 
   func testStoredAPIKeyUsesOneEditableField() {
     companion.launch()
-    companion.buttons["speech-credentials"].tap()
+    let credentials = companion.buttons["speech-credentials"]
+    credentials.tap()
 
     let masked = companion.secureTextFields["provider-api-key"]
     let revealed = companion.textFields["provider-api-key"]
@@ -76,9 +82,13 @@ final class EvenPhraseUITests: XCTestCase {
 
     XCTAssertTrue(masked.waitForExistence(timeout: 5))
     XCTAssertFalse(save.isEnabled)
+    companion.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(credentials.label.contains("Saved"), credentials.debugDescription)
+    attachScreen("Settings with saved API key")
+
     companion.terminate()
     companion.launch()
-    companion.buttons["speech-credentials"].tap()
+    credentials.tap()
     XCTAssertTrue(masked.waitForExistence(timeout: 5))
     XCTAssertFalse(save.isEnabled)
 
@@ -100,13 +110,14 @@ final class EvenPhraseUITests: XCTestCase {
     XCTAssertFalse(save.isEnabled)
     remove.tap()
     XCTAssertFalse(remove.exists)
+    companion.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(credentials.label.contains("Required"), credentials.debugDescription)
   }
 
   func testKeyboardRunsInAnotherAppWithCompanionTerminated() {
     allowMicrophone()
     companion.navigationBars.buttons.firstMatch.tap()
-    chooseSpeechProvider("Deepgram")
-    checkDefaultModel("Nova-3 Multilingual")
+    chooseSpeechModel("Nova-3 Multilingual")
     chooseSpeechLanguages(["en", "zh"])
     companion.buttons["speech-credentials"].tap()
     let removeKey = companion.buttons["Remove API Key"]
@@ -222,9 +233,9 @@ final class EvenPhraseUITests: XCTestCase {
 
   func testToolbarMenuOpensEvenPhrase() {
     companion.launch()
-    chooseSpeechProvider("Deepgram")
+    chooseSpeechModel("Nova-3 Multilingual")
     chooseSpeechLanguages(["yue"])
-    chooseSpeechProvider("Soniox")
+    chooseSpeechModel("STT v6 Real-Time")
     companion.terminate()
     enableKeyboard()
     _ = openHostField()
@@ -237,14 +248,15 @@ final class EvenPhraseUITests: XCTestCase {
 
     // The system opens the link without the simulator test launch arguments.
     companion.launch()
-    chooseSpeechProvider("Deepgram")
+    chooseSpeechModel("Nova-3 Multilingual")
     let languages = companion.buttons["speech-languages"]
     XCTAssertTrue(languages.label.contains("Cantonese"), languages.debugDescription)
   }
 
   func testModelSettingsFollowSelectedModel() {
     companion.launch()
-    chooseSpeechProvider("Deepgram")
+    chooseSpeechModel("Nova-3 Multilingual")
+    attachScreen("Speech model and dictation settings")
     XCTAssertTrue(companion.buttons["Vocabulary Hints"].exists)
     chooseSpeechLanguages(["yue"])
     openModelSettings("Nova-3 Multilingual")
@@ -261,7 +273,7 @@ final class EvenPhraseUITests: XCTestCase {
     XCTAssertTrue(spokenPunctuation.isEnabled)
     companion.navigationBars["Nova-3 Multilingual"].buttons.firstMatch.tap()
 
-    chooseSpeechProvider("Soniox")
+    chooseSpeechModel("STT v6 Real-Time")
     openModelSettings("STT v6 Real-Time")
     XCTAssertFalse(smartFormatting.exists)
     let strictHints = companion.switches["model-strict-language-hints"]
@@ -273,7 +285,7 @@ final class EvenPhraseUITests: XCTestCase {
     setSwitch("model-strict-language-hints", enabled: true)
     companion.navigationBars["STT v6 Real-Time"].buttons.firstMatch.tap()
 
-    chooseSpeechProvider("OpenAI")
+    chooseSpeechModel("GPT-Live-Transcribe")
     openModelSettings("GPT-Live-Transcribe")
     XCTAssertFalse(strictHints.exists)
     XCTAssertTrue(companion.buttons["model-transcription-delay"].exists)
@@ -286,7 +298,7 @@ final class EvenPhraseUITests: XCTestCase {
     strength.adjust(toNormalizedSliderPosition: 0.6)
     companion.navigationBars["GPT-Live-Transcribe"].buttons.firstMatch.tap()
 
-    chooseSpeechProvider("Deepgram")
+    chooseSpeechModel("Nova-3 Multilingual")
     openModelSettings("Nova-3 Multilingual")
     XCTAssertEqual(smartFormatting.value as? String, "1")
     setSwitch("model-smart-formatting", enabled: false)
@@ -300,8 +312,7 @@ final class EvenPhraseUITests: XCTestCase {
 
     for (provider, model) in [("Soniox", "STT v6 Real-Time"), ("OpenAI", "GPT-Live-Transcribe")] {
       companion.launch()
-      chooseSpeechProvider(provider)
-      checkDefaultModel(model)
+      chooseSpeechModel(model)
       setSwitch("speech-live-preview", enabled: true)
       saveSimulatedKey()
       companion.terminate()
@@ -310,12 +321,16 @@ final class EvenPhraseUITests: XCTestCase {
       let before = input.value as? String
       let transitions = host.staticTexts["host-inactive-transitions"].label
       let mic = host.buttons["keyboard-microphone"]
+      let status = host.staticTexts["dictation-status"]
       XCTAssertTrue(mic.isEnabled)
+      let idleMicPosition = mic.frame.midY
       mic.tap()
-      waitUntilStreaming(host.staticTexts["dictation-status"])
+      waitUntilStreaming(status)
       let preview = host.staticTexts["dictation-preview"]
       XCTAssertTrue(preview.waitForExistence(timeout: 5), provider)
       XCTAssertTrue(preview.label.hasPrefix("Hello from"), provider)
+      XCTAssertLessThan(preview.frame.midY, status.frame.midY)
+      XCTAssertEqual(mic.frame.midY, idleMicPosition, accuracy: 1)
       XCTAssertEqual(input.value as? String, before)
       attachScreen("\(provider) live preview")
 
@@ -333,11 +348,16 @@ final class EvenPhraseUITests: XCTestCase {
     XCTAssertTrue(companion.navigationBars["EvenPhrase"].waitForExistence(timeout: 5))
     let setup = companion.buttons["keyboard-setup"]
     XCTAssertTrue(setup.isHittable, companion.debugDescription)
+    let setupTitle = setup.label
     setup.tap()
     XCTAssertTrue(companion.buttons["setup-api-key"].exists, companion.debugDescription)
     let permission = companion.staticTexts["microphone-permission"]
     XCTAssertTrue(permission.waitForExistence(timeout: 5))
-    if permission.label == "Microphone allowed" { return }
+    if permission.label == "Microphone allowed" {
+      XCTAssertTrue(setupTitle.contains("Keyboard Setup"))
+      return
+    }
+    XCTAssertTrue(setupTitle.contains("Allow Microphone"))
 
     companion.buttons["allow-microphone"].tap()
     let alert = springboard.alerts.firstMatch
@@ -375,27 +395,20 @@ final class EvenPhraseUITests: XCTestCase {
     consent.tap()
   }
 
-  private func chooseSpeechProvider(_ title: String) {
-    let picker = companion.buttons["speech-provider"]
+  private func chooseSpeechModel(_ title: String) {
+    let picker = companion.buttons["speech-model"]
     for _ in 0..<5 where !picker.isHittable { companion.swipeDown() }
     XCTAssertTrue(picker.isHittable, companion.debugDescription)
     picker.tap()
     let option = companion.buttons[title].firstMatch
     XCTAssertTrue(option.waitForExistence(timeout: 4), companion.debugDescription)
-    XCTAssertFalse(companion.buttons["Select Provider"].exists)
-    let titles = ["Deepgram", "OpenAI", "Soniox"]
+    XCTAssertFalse(companion.buttons["Select Model"].exists)
+    let titles = ["Nova-3 Multilingual", "GPT-Live-Transcribe", "STT v6 Real-Time"]
     let positions = titles.map { companion.buttons[$0].firstMatch.frame.minY }
     XCTAssertEqual(positions, positions.sorted())
     option.tap()
-  }
-
-  private func checkDefaultModel(_ title: String) {
-    attachScreen("Default model · \(title)")
-    companion.buttons["speech-model"].tap()
-    let option = companion.buttons[title].firstMatch
-    XCTAssertTrue(option.waitForExistence(timeout: 4), companion.debugDescription)
-    XCTAssertFalse(companion.buttons["Select Model"].exists)
-    option.tap()
+    XCTAssertTrue(picker.waitForExistence(timeout: 5), companion.debugDescription)
+    XCTAssertTrue(picker.label.contains(title), picker.debugDescription)
   }
 
   private func openModelSettings(_ title: String) {

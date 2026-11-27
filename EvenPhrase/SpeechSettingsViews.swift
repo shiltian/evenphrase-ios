@@ -1,5 +1,43 @@
 import SwiftUI
 
+struct SpeechModelPickerView: View {
+  let selection: SpeechSelection
+  let select: (SpeechSelection) -> Bool
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    List {
+      ForEach(SpeechProvider.alphabetical) { provider in
+        Section(provider.title) {
+          ForEach(provider.models) { model in
+            let selected = model == selection.model
+            Button {
+              if select(SpeechSelection(provider: provider, modelID: model.id)) {
+                dismiss()
+              }
+            } label: {
+              HStack {
+                Text(model.title)
+                Spacer()
+                if selected {
+                  Image(systemName: "checkmark")
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityHidden(true)
+                }
+              }
+              .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+          }
+        }
+      }
+    }
+    .navigationTitle("Speech Model")
+    .navigationBarTitleDisplayMode(.inline)
+  }
+}
+
 struct ModelSettingsView: View {
   let model: SpeechModel
 
