@@ -7,7 +7,7 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
         case format(sampleRate: Int)
         case samples(Data, peak: Int)
         case drained
-        case failed(String)
+        case failed(DictationIssue)
     }
 
     private static let origin = URL(string: "https://capture.evenphrase.invalid/")!
@@ -120,7 +120,7 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
         ) { [weak self] result in
             guard let self, self.activeSession == id else { return }
             if case .failure = result, !self.stopping {
-                self.receive(.failed("Microphone unavailable"))
+                self.receive(.failed(.message("Microphone unavailable. Tap to retry.")))
             }
         }
     }
@@ -148,7 +148,9 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
     private func recordPageError() {
         pageReady = false
         pageFailed = true
-        if activeSession != nil, !stopping { receive(.failed("Microphone unavailable")) }
+        if activeSession != nil, !stopping {
+            receive(.failed(.message("Microphone unavailable. Tap to retry.")))
+        }
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
@@ -179,15 +181,15 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
         case "format":
             guard let sampleRate = body["sampleRate"] as? Int,
                   (8_000...192_000).contains(sampleRate) else {
-                receive(.failed("Unsupported microphone format"))
+                receive(.failed(.message("Unsupported microphone format")))
                 return
             }
             receive(.format(sampleRate: sampleRate))
         case "error":
             switch body["error"] as? String {
-            case "NotAllowedError": receive(.failed("Allow microphone access in Settings"))
-            case "CaptureInterrupted": receive(.failed("Mic interrupted. Tap to retry."))
-            default: receive(.failed("Microphone unavailable"))
+            case "NotAllowedError": receive(.failed(.microphonePermission))
+            case "CaptureInterrupted": receive(.failed(.microphoneInterrupted))
+            default: receive(.failed(.message("Microphone unavailable. Tap to retry.")))
             }
         case "pcm":
             if let encoded = body["encoded"] as? String { receivePacket(encoded) }

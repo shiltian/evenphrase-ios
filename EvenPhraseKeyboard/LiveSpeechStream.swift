@@ -4,7 +4,7 @@ enum SpeechStreamEvent {
     case sendingAudio
     case preview(String)
     case transcript(String)
-    case failed(String)
+    case failed(DictationIssue)
 }
 
 @MainActor
@@ -69,9 +69,10 @@ extension SpeechSocketSession {
 
     func failure(status: Int? = nil) -> SpeechStreamEvent {
         switch status {
-        case 401, 403: .failed("Check the \(provider.title) API key")
-        case 429: .failed("\(provider.title) usage limit reached")
-        default: .failed("\(provider.title) couldn’t transcribe this audio")
+        case 401, 403: .failed(.rejectedKey(provider))
+        case 402: .failed(.billing(provider))
+        case 429: .failed(.message("\(provider.title) usage limit reached"))
+        default: .failed(.message("\(provider.title) couldn’t transcribe this audio"))
         }
     }
 }
@@ -146,7 +147,7 @@ private final class WebSocketSpeechStream: LiveSpeechStream {
     func append(_ audio: Data) {
         guard state == .streaming, !audio.isEmpty else { return }
         guard pendingBytes + audio.count <= bufferLimit else {
-            complete(.failed("Connection too slow. Tap the mic to try again."))
+            complete(.failed(.message("Connection too slow. Tap to retry.")))
             return
         }
         pendingAudio.append(audio)
@@ -218,8 +219,8 @@ private final class WebSocketSpeechStream: LiveSpeechStream {
             if state == .waitingForFinal {
                 complete(.transcript(text.trimmingCharacters(in: .whitespacesAndNewlines)))
             }
-        case .failed(let message):
-            complete(.failed(message))
+        case .failed(let issue):
+            complete(.failed(issue))
         default:
             break
         }
@@ -229,10 +230,10 @@ private final class WebSocketSpeechStream: LiveSpeechStream {
         let task = socket as? URLSessionWebSocketTask
         let response = task?.response as? HTTPURLResponse
         switch response?.statusCode {
-        case 401, 403, 429:
+        case 401, 402, 403, 429:
             complete(session.failure(status: response?.statusCode))
         default:
-            complete(.failed("\(session.provider.title) connection interrupted"))
+            complete(.failed(.message("\(session.provider.title) disconnected. Tap to retry.")))
         }
     }
 

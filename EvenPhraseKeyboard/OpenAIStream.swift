@@ -89,7 +89,8 @@ struct OpenAIStream: SpeechSocketSession {
         case "error", "conversation.item.input_audio_transcription.failed":
             switch response.error?.code {
             case "invalid_api_key", "insufficient_permissions": return failure(status: 401)
-            case "rate_limit_exceeded", "insufficient_quota": return failure(status: 429)
+            case "insufficient_quota": return failure(status: 402)
+            case "rate_limit_exceeded": return failure(status: 429)
             case "input_audio_buffer_commit_empty": return .transcript("")
             default: return failure()
             }
