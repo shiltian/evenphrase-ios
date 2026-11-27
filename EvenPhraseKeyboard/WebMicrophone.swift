@@ -6,6 +6,7 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
     enum Event {
         case format(sampleRate: Int)
         case samples(Data, peak: Int)
+        case drained
         case failed(String)
     }
 
@@ -57,7 +58,7 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
         guard activeSession == id else { return view.microphoneCaptureState == .none }
 
         stopping = true
-        var tracksEnded = view.microphoneCaptureState == .none
+        var closed = view.microphoneCaptureState == .none
         if pageReady, requestedStart {
             let result = try? await view.callAsyncJavaScript(
                 "return await window.voiceCapture.stop(id, drain)",
@@ -65,17 +66,36 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
                 in: nil,
                 contentWorld: .page
             )
+            guard activeSession == id else { return false }
             let stopped = result as? [String: Any]
-            tracksEnded = stopped?["closed"] as? Bool == true
-            if drain, let pending = stopped?["pending"] as? [String] {
-                for packet in pending { receivePacket(packet) }
+            let tracksEnded = stopped?["tracksEnded"] as? Bool == true
+            if drain, tracksEnded {
+                for packet in stopped?["pending"] as? [String] ?? [] { receivePacket(packet) }
+                receive(.drained)
             }
+            let graphClosed = try? await view.callAsyncJavaScript(
+                "return await window.voiceCapture.waitForClose(id)",
+                arguments: ["id": id.uuidString],
+                in: nil,
+                contentWorld: .page
+            )
+            closed = tracksEnded && graphClosed as? Bool == true
         }
+        guard activeSession == id else { return false }
         activeSession = nil
         requestedStart = false
         await view.setMicrophoneCaptureState(.none)
         stopping = false
-        return tracksEnded
+        return closed
+    }
+
+    func invalidate() {
+        activeSession = nil
+        messageHandler.owner = nil
+        view.setMicrophoneCaptureState(.none, completionHandler: nil)
+        view.stopLoading()
+        view.loadHTMLString("", baseURL: Self.origin)
+        view.removeFromSuperview()
     }
 
     private func loadPage() {

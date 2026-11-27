@@ -70,26 +70,38 @@ registerProcessor("pcm-capture", PCMCapture);
     }
 
     function stop(id, flush = false) {
-        if (closing?.id === id) return closing.result;
-        if (!capture) return Promise.resolve({ closed: true });
-        if (capture.id !== id) return Promise.resolve({ closed: false });
+        if (closing?.id === id) return closing.drained;
+        if (!capture) return Promise.resolve({ tracksEnded: true });
+        if (capture.id !== id) return Promise.resolve({ tracksEnded: false });
 
         const stopped = capture;
         capture = null;
         clearTimeout(stopped.deadline);
         const tracks = stopped.stream?.getTracks() ?? [];
         for (const track of tracks) track.stop();
-        const result = closeGraph(stopped, tracks, flush).finally(() => {
-            if (closing?.id === id) closing = null;
-        });
-        closing = { id, result };
-        return result;
+
+        const port = stopped.worklet?.port;
+        const tail = flush && port ? drain(port) : Promise.resolve([]);
+        const drained = tail.then(pending => ({
+            tracksEnded: tracks.every(track => track.readyState === "ended"),
+            pending
+        }));
+        const closed = drained.then(() => closeGraph(stopped)).catch(() => false);
+        closing = { id, drained, closed };
+        return drained;
     }
 
-    async function closeGraph(run, tracks, flush) {
-        const port = run.worklet?.port;
-        const pending = flush && port ? await drain(port) : [];
-        port?.close();
+    async function waitForClose(id) {
+        const job = closing;
+        if (!job) return true;
+        if (job.id !== id) return false;
+        const closed = await job.closed;
+        if (closing === job) closing = null;
+        return closed;
+    }
+
+    async function closeGraph(run) {
+        run.worklet?.port.close();
         run.source?.disconnect();
         run.worklet?.disconnect();
         const context = run.context;
@@ -97,10 +109,7 @@ registerProcessor("pcm-capture", PCMCapture);
             await context.close().catch(() => {});
         }
         if (navigator.audioSession) navigator.audioSession.type = "auto";
-        return {
-            closed: (!context || context.state === "closed") && tracks.every(track => track.readyState === "ended"),
-            pending
-        };
+        return !context || context.state === "closed";
     }
 
     function fail(id, error) {
@@ -163,7 +172,7 @@ registerProcessor("pcm-capture", PCMCapture);
         }
     }
 
-    window.voiceCapture = { start, stop };
+    window.voiceCapture = { start, stop, waitForClose };
     window.addEventListener("pagehide", () => {
         if (capture) fail(capture.id, "The capture page closed.");
     });

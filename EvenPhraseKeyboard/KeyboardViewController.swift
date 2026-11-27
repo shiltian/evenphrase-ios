@@ -25,6 +25,8 @@ final class KeyboardViewController: KeyboardInputViewController {
         var frameCount = 0
         var sending = false
         var finishing = false
+        var drained = false
+        var stoppedAt: ContinuousClock.Instant?
 
         init(
             target: InsertionTarget, model: SpeechModel, options: DictationOptions, apiKey: String, simulate: Bool,
@@ -48,7 +50,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     private var microphone: WebMicrophone?
     private var dictation: Dictation?
     private var deadline: Task<Void, Never>?
-    private var closingMicrophone: Task<Void, Never>?
+    private var microphoneCloseDeadline: Task<Void, Never>?
     private var notice: String?
     private var showsAudioLevel = true
 
@@ -153,7 +155,7 @@ final class KeyboardViewController: KeyboardInputViewController {
         } else {
             setupMessage = nil
         }
-        let enabled = setupMessage == nil && closingMicrophone == nil
+        let enabled = setupMessage == nil && microphoneCloseDeadline == nil
         toolbar.phase = .idle
         toolbar.microphoneEnabled = enabled
         toolbar.status = notice ?? setupMessage
@@ -202,7 +204,7 @@ final class KeyboardViewController: KeyboardInputViewController {
             }
             return
         }
-        guard visible, hasFullAccess, closingMicrophone == nil else { return }
+        guard visible, hasFullAccess, microphoneCloseDeadline == nil else { return }
         let tappedAt = ContinuousClock.now
         let model = settings.speechSelection.model
         guard let target = insertionTarget,
@@ -277,6 +279,14 @@ final class KeyboardViewController: KeyboardInputViewController {
                 }
             }
             stream.append(audio)
+        case .drained:
+            guard active.finishing else { return }
+            active.drained = true
+            if active.frameCount > 0 {
+                active.stream?.finish()
+            } else {
+                endDictation("No speech recognized")
+            }
         case .failed(let message):
             endDictation(message)
         }
@@ -315,6 +325,12 @@ final class KeyboardViewController: KeyboardInputViewController {
                 : text
             endDictation()
             textDocumentProxy.insertText(insertion)
+            #if DEBUG
+            if let stoppedAt = active.stoppedAt {
+                let elapsed = stoppedAt.duration(to: .now)
+                timingLog.debug("Stop to insertion: \(elapsed.description, privacy: .public)")
+            }
+            #endif
         case .failed(let message):
             endDictation(message)
         }
@@ -323,6 +339,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     private func stopDictation(_ active: Dictation) {
         guard !active.finishing else { return }
         active.finishing = true
+        active.stoppedAt = .now
         toolbar.phase = .finishing
         toolbar.preview = nil
         toolbar.microphoneEnabled = false
@@ -352,26 +369,30 @@ final class KeyboardViewController: KeyboardInputViewController {
     }
 
     private func stopMicrophone(_ id: UUID, drain: Bool) {
-        guard let microphone, closingMicrophone == nil else { return }
-        closingMicrophone = Task { [weak self] in
+        guard let microphone, microphoneCloseDeadline == nil else { return }
+        microphoneCloseDeadline = Task { [weak self, weak microphone] in
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            guard let microphone else { return }
+            self?.microphoneDidStop(microphone, session: id, closed: false)
+        }
+        Task { [weak self] in
             let closed = await microphone.stop(id, drain: drain)
-            guard let self else { return }
-            self.closingMicrophone = nil
-            if !closed {
-                microphone.view.removeFromSuperview()
-                self.microphone = nil
-            }
-            if let active = self.dictation, active.id == id {
-                if !closed {
-                    self.endDictation("Microphone did not stop")
-                } else if active.frameCount == 0 {
-                    self.endDictation("No speech recognized")
-                } else {
-                    active.stream?.finish()
-                }
-            } else {
-                self.showIdle()
-            }
+            self?.microphoneDidStop(microphone, session: id, closed: closed)
+        }
+    }
+
+    private func microphoneDidStop(_ microphone: WebMicrophone, session id: UUID, closed: Bool) {
+        guard self.microphone === microphone else { return }
+        microphoneCloseDeadline?.cancel()
+        microphoneCloseDeadline = nil
+        if !closed {
+            microphone.invalidate()
+            self.microphone = nil
+        }
+        if let active = dictation, active.id == id, !active.drained {
+            endDictation("Microphone did not stop. Tap to try again.")
+        } else {
+            showIdle()
         }
     }
 
