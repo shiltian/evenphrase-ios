@@ -23,6 +23,7 @@ final class KeyboardViewController: KeyboardInputViewController {
         var stream: (any LiveSpeechStream)?
         var sampleRate = 0
         var frameCount = 0
+        var lastFrameAt: ContinuousClock.Instant?
         var sending = false
         var finishing = false
         var drained = false
@@ -227,14 +228,25 @@ final class KeyboardViewController: KeyboardInputViewController {
         let id = started.id
         deadline = Task { [weak self] in
             do {
-                try await Task.sleep(for: .seconds(6))
-                guard let self, let active = self.dictation, active.id == id else { return }
-                guard active.frameCount > 0 else {
-                    self.endDictation("Microphone did not start")
-                    return
+                while !Task.isCancelled {
+                    try await Task.sleep(for: .seconds(1))
+                    guard let self, let active = self.dictation, active.id == id else { return }
+                    let now = ContinuousClock.now
+                    let duration = active.tappedAt.duration(to: now)
+                    if let lastFrameAt = active.lastFrameAt {
+                        if lastFrameAt.duration(to: now) >= .seconds(2) {
+                            self.endDictation("Mic interrupted. Tap to retry.")
+                            return
+                        }
+                    } else if duration >= .seconds(6) {
+                        self.endDictation("Microphone did not start")
+                        return
+                    }
+                    if duration >= .seconds(120) {
+                        self.stopDictation(active)
+                        return
+                    }
                 }
-                try await Task.sleep(for: .seconds(114))
-                if self.dictation?.id == id { self.stopDictation(active) }
             } catch {}
         }
     }
@@ -264,6 +276,7 @@ final class KeyboardViewController: KeyboardInputViewController {
         case .samples(let audio, let peak):
             guard let stream = active.stream else { return }
             active.frameCount += audio.count / MemoryLayout<Int16>.size
+            active.lastFrameAt = .now
             if !active.finishing {
                 if toolbar.phase == .starting {
                     toolbar.phase = .listening

@@ -184,8 +184,11 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
             }
             receive(.format(sampleRate: sampleRate))
         case "error":
-            let denied = body["error"] as? String == "NotAllowedError"
-            receive(.failed(denied ? "Allow microphone access in Settings" : "Microphone unavailable"))
+            switch body["error"] as? String {
+            case "NotAllowedError": receive(.failed("Allow microphone access in Settings"))
+            case "CaptureInterrupted": receive(.failed("Mic interrupted. Tap to retry."))
+            default: receive(.failed("Microphone unavailable"))
+            }
         case "pcm":
             if let encoded = body["encoded"] as? String { receivePacket(encoded) }
         default:

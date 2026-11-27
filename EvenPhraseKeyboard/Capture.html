@@ -77,6 +77,7 @@ registerProcessor("pcm-capture", PCMCapture);
         const stopped = capture;
         capture = null;
         clearTimeout(stopped.deadline);
+        stopped.events.abort();
         const tracks = stopped.stream?.getTracks() ?? [];
         for (const track of tracks) track.stop();
 
@@ -121,7 +122,7 @@ registerProcessor("pcm-capture", PCMCapture);
     async function start(id, sampleRate) {
         if (capture !== null || closing !== null) return;
 
-        const run = { id };
+        const run = { id, events: new AbortController() };
         capture = run;
         run.deadline = setTimeout(() => fail(id, "RecordingTimeout"), 125000);
 
@@ -129,7 +130,8 @@ registerProcessor("pcm-capture", PCMCapture);
             if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
                 throw new Error("Microphone capture is unavailable in this WebKit context.");
             }
-            if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
+            const audioSession = navigator.audioSession;
+            if (audioSession) audioSession.type = "play-and-record";
 
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: { channelCount: 1, echoCancellation: false, autoGainControl: false, noiseSuppression: false },
@@ -142,9 +144,18 @@ registerProcessor("pcm-capture", PCMCapture);
 
             run.stream = stream;
             const track = stream.getAudioTracks()[0];
-            track.addEventListener("ended", () => fail(id, "TrackEnded"));
+            const interrupted = () => fail(id, "CaptureInterrupted");
+            const options = { signal: run.events.signal };
+            track.addEventListener("mute", interrupted, options);
+            track.addEventListener("ended", interrupted, options);
+            audioSession?.addEventListener("statechange", () => {
+                if (audioSession.state === "interrupted") interrupted();
+            }, options);
             const context = new AudioContext(sampleRate ? { sampleRate } : {});
             run.context = context;
+            context.addEventListener("statechange", () => {
+                if (context.state === "interrupted") interrupted();
+            }, options);
             post({ kind: "format", id, sampleRate: context.sampleRate });
             const module = URL.createObjectURL(new Blob(
                 [document.getElementById("worklet-source").textContent], { type: "text/javascript" }
@@ -167,6 +178,9 @@ registerProcessor("pcm-capture", PCMCapture);
             run.worklet.onprocessorerror = () => fail(id, "WorkletStopped");
             run.source.connect(run.worklet);
             await context.resume();
+            if (track.muted || context.state === "interrupted" || audioSession?.state === "interrupted") {
+                interrupted();
+            }
         } catch (error) {
             fail(id, error.name);
         }
