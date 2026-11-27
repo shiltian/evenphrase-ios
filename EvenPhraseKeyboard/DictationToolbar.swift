@@ -14,7 +14,6 @@ final class DictationToolbar {
     }
 
     static let height: CGFloat = 50
-    static let settingsURL = URL(string: "evenphrase://settings")!
 
     var phase = Phase.idle
     var microphoneEnabled = false
@@ -22,6 +21,7 @@ final class DictationToolbar {
     var preview: String?
     var audioLevel: Float?
     var languages: Languages?
+    var recovery: SettingsDestination?
 
     @ObservationIgnored var onMicrophoneTap: (() -> Void)?
     @ObservationIgnored var onCancel: (() -> Void)?
@@ -88,12 +88,17 @@ struct DictationToolbarView: View {
 
     private var menu: some View {
         Menu {
-            if let languages = toolbar.languages {
-                languageMenu(languages)
-                Divider()
+            if let recovery = toolbar.recovery {
+                Link(destination: recovery.url) {
+                    Label(recovery.actionTitle, systemImage: "arrow.up.right.square")
+                }
             }
-            Link(destination: DictationToolbar.settingsURL) {
+            Link(destination: SettingsDestination.homeURL) {
                 Label("Open EvenPhrase", systemImage: "arrow.up.right.square")
+            }
+            if let languages = toolbar.languages {
+                Divider()
+                languageMenu(languages)
             }
         } label: {
             smallControl("ellipsis")

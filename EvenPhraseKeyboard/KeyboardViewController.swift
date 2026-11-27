@@ -156,9 +156,11 @@ final class KeyboardViewController: KeyboardInputViewController {
         }
         let mayRetryKey = setupIssue == .keyUnavailable
         let enabled = (setupIssue == nil || mayRetryKey) && microphoneCloseDeadline == nil
+        let issue = setupIssue ?? notice
         toolbar.phase = .idle
         toolbar.microphoneEnabled = enabled
-        toolbar.status = (setupIssue ?? notice)?.message
+        toolbar.status = issue?.message
+        toolbar.recovery = issue?.settingsDestination
         toolbar.audioLevel = nil
         toolbar.languages = .init(model: model, selected: settings.languages(for: model))
         if enabled, setupIssue == nil, microphone == nil { prepareMicrophone() }

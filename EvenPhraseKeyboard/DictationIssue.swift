@@ -20,4 +20,12 @@ enum DictationIssue: Error, Equatable {
         case .message(let text): text
         }
     }
+
+    var settingsDestination: SettingsDestination? {
+        switch self {
+        case .fullAccess, .microphonePermission: .keyboardSetup
+        case .missingKey(let provider), .rejectedKey(let provider): .apiKey(provider)
+        default: nil
+        }
+    }
 }

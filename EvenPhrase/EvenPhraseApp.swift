@@ -33,15 +33,14 @@ private struct SettingsView: View {
     @State private var openAIDelay = OpenAITranscriptionDelay.automatic
     @State private var features: [VoiceSettings.Feature: Bool] = [:]
     @State private var settingsError = false
+    @State private var path: [SettingsDestination] = []
     private let settings = VoiceSettings()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section {
-                    NavigationLink {
-                        KeyboardSetupView(provider: selection.provider)
-                    } label: {
+                    NavigationLink(value: SettingsDestination.keyboardSetup) {
                         Label("Keyboard Setup", systemImage: "keyboard")
                     }
                     .accessibilityIdentifier("keyboard-setup")
@@ -64,7 +63,7 @@ private struct SettingsView: View {
                     .pickerStyle(.menu)
                     .accessibilityIdentifier("speech-model")
 
-                    NavigationLink("API Key") { ProviderCredentialsView(provider: selection.provider) }
+                    NavigationLink("API Key", value: SettingsDestination.apiKey(selection.provider))
                         .accessibilityIdentifier("speech-credentials")
                 }
 
@@ -96,6 +95,20 @@ private struct SettingsView: View {
                 }
             }
             .navigationTitle("EvenPhrase")
+            .navigationDestination(for: SettingsDestination.self) { destination in
+                switch destination {
+                case .keyboardSetup: KeyboardSetupView(provider: selection.provider)
+                case .apiKey(let provider): ProviderCredentialsView(provider: provider)
+                }
+            }
+            .onOpenURL { url in
+                if let destination = SettingsDestination(url: url) {
+                    reloadConfiguration()
+                    path = [destination]
+                } else if url == SettingsDestination.homeURL {
+                    path.removeAll()
+                }
+            }
             .onAppear(perform: reloadConfiguration)
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { reloadConfiguration() }
@@ -534,9 +547,7 @@ private struct KeyboardSetupView: View {
             }
 
             Section(provider.title) {
-                NavigationLink {
-                    ProviderCredentialsView(provider: provider)
-                } label: {
+                NavigationLink(value: SettingsDestination.apiKey(provider)) {
                     LabeledContent("API Key", value: keyStatus)
                 }
                 .accessibilityIdentifier("setup-api-key")

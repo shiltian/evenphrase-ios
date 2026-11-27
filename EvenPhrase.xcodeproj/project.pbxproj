@@ -31,6 +31,8 @@
 		A10000000000000000000016 /* DictationInsertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* DictationInsertion.swift */; };
 		A10000000000000000000017 /* DictationInsertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* DictationInsertion.swift */; };
 		A10000000000000000000018 /* DictationIssue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001A /* DictationIssue.swift */; };
+		A10000000000000000000019 /* SettingsDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001B /* SettingsDestination.swift */; };
+		A1000000000000000000001A /* SettingsDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001B /* SettingsDestination.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -98,6 +100,7 @@
 		A20000000000000000000018 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		A20000000000000000000019 /* DictationInsertion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationInsertion.swift; sourceTree = "<group>"; };
 		A2000000000000000000001A /* DictationIssue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationIssue.swift; sourceTree = "<group>"; };
+		A2000000000000000000001B /* SettingsDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsDestination.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -186,6 +189,7 @@
 			children = (
 				A2000000000000000000000C /* VoiceSettings.swift */,
 				A20000000000000000000012 /* SpeechCatalog.swift */,
+				A2000000000000000000001B /* SettingsDestination.swift */,
 				A2000000000000000000000F /* EvenPhrase.entitlements */,
 				A20000000000000000000010 /* PrivacyInfo.xcprivacy */,
 			);
@@ -332,6 +336,7 @@
 				A10000000000000000000001 /* EvenPhraseApp.swift in Sources */,
 				A10000000000000000000008 /* VoiceSettings.swift in Sources */,
 				A1000000000000000000000E /* SpeechCatalog.swift in Sources */,
+				A10000000000000000000019 /* SettingsDestination.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -345,6 +350,7 @@
 				A10000000000000000000003 /* WebMicrophone.swift in Sources */,
 				A10000000000000000000009 /* VoiceSettings.swift in Sources */,
 				A1000000000000000000000F /* SpeechCatalog.swift in Sources */,
+				A1000000000000000000001A /* SettingsDestination.swift in Sources */,
 				A1000000000000000000000A /* DictationToolbar.swift in Sources */,
 				A10000000000000000000010 /* LiveSpeechStream.swift in Sources */,
 				A1000000000000000000000B /* DeepgramStream.swift in Sources */,

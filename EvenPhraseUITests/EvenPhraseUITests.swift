@@ -111,6 +111,9 @@ final class EvenPhraseUITests: XCTestCase {
         XCTAssertEqual(status.label, "Add the provider’s API key in EvenPhrase")
         typeTestLetter(into: input)
 
+        openToolbarLink("Open Deepgram API Key")
+        XCTAssertTrue(companion.navigationBars["Deepgram API Key"].waitForExistence(timeout: 5))
+
         saveSimulatedKey()
         companion.terminate()
         XCTAssertEqual(companion.state, .notRunning)
@@ -193,12 +196,7 @@ final class EvenPhraseUITests: XCTestCase {
         _ = openHostField()
         attachScreen("Dictation toolbar")
 
-        host.buttons["keyboard-menu"].tap()
-        let open = host.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Open EvenPhrase")).firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 5), host.debugDescription)
-        attachScreen("Dictation menu")
-        open.tap()
-        waitFor(NSPredicate(format: "state == %d", XCUIApplication.State.runningForeground.rawValue), on: companion, timeout: 8)
+        openToolbarLink("Open EvenPhrase")
     }
 
     func testSonioxAndOpenAIStreamInPlace() {
@@ -334,6 +332,15 @@ final class EvenPhraseUITests: XCTestCase {
         input.tap()
         selectKeyboard()
         return input
+    }
+
+    private func openToolbarLink(_ title: String) {
+        host.buttons["keyboard-menu"].tap()
+        let open = host.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 5), host.debugDescription)
+        attachScreen("Dictation menu")
+        open.tap()
+        waitFor(NSPredicate(format: "state == %d", XCUIApplication.State.runningForeground.rawValue), on: companion, timeout: 8)
     }
 
     private func typingKey(_ label: String) -> XCUIElement {
