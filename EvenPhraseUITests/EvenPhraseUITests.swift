@@ -330,12 +330,7 @@ final class EvenPhraseUITests: XCTestCase {
       companion.launch()
       chooseSpeechProvider(provider)
       checkDefaultModel(model)
-      let livePreview = companion.switches["speech-live-preview"]
-      XCTAssertTrue(livePreview.waitForExistence(timeout: 5))
-      if livePreview.value as? String != "1" {
-        livePreview.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-      }
-      XCTAssertEqual(livePreview.value as? String, "1")
+      setSwitch("speech-live-preview", enabled: true)
       saveSimulatedKey()
       companion.terminate()
 
@@ -483,8 +478,14 @@ final class EvenPhraseUITests: XCTestCase {
 
   private func setSwitch(_ identifier: String, enabled: Bool) {
     let control = companion.switches[identifier]
-    for _ in 0..<5 where !control.isHittable { companion.swipeUp() }
-    XCTAssertTrue(control.isHittable, companion.debugDescription)
+    // XCTest can report a clipped row as hittable. Keep it clear of the home gesture area.
+    let visibleBottom = companion.windows.firstMatch.frame.maxY - 44
+    for _ in 0..<5 {
+      if control.isHittable, control.frame.maxY <= visibleBottom { break }
+      companion.swipeUp()
+    }
+    XCTAssertTrue(
+      control.isHittable && control.frame.maxY <= visibleBottom, companion.debugDescription)
     let value = enabled ? "1" : "0"
     if control.value as? String != value {
       control.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
