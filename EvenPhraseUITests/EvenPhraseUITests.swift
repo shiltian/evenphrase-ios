@@ -14,6 +14,12 @@ final class EvenPhraseUITests: XCTestCase {
     companion.launchArguments = ["--simulate-speech"]
   }
 
+  override func tearDown() {
+    companion.launchArguments = []
+    companion.launch()
+    super.tearDown()
+  }
+
   func testDictationSpacingPreservesTextBoundaries() {
     XCTAssertEqual(
       DictationInsertion.text("Intro.", before: nil, after: "Existing text", selection: nil),
@@ -67,9 +73,6 @@ final class EvenPhraseUITests: XCTestCase {
       typingKey("Space").doubleTap()
       XCTAssertEqual(input.value as? String, word + (enabled ? ". " : "  "))
     }
-
-    companion.launchArguments = []
-    companion.launch()
   }
 
   func testStoredAPIKeyUsesOneEditableField() {
@@ -119,9 +122,6 @@ final class EvenPhraseUITests: XCTestCase {
     XCTAssertFalse(save.isEnabled)
     remove.tap()
     XCTAssertFalse(remove.exists)
-
-    companion.launchArguments = []
-    companion.launch()
   }
 
   func testKeyboardRunsInAnotherAppWithCompanionTerminated() {
@@ -240,9 +240,6 @@ final class EvenPhraseUITests: XCTestCase {
     _ = openHostField()
     XCTAssertTrue(mic.isEnabled)
     XCTAssertFalse(status.exists)
-
-    companion.launchArguments = []
-    companion.launch()
   }
 
   func testToolbarMenuOpensEvenPhrase() {
@@ -317,9 +314,6 @@ final class EvenPhraseUITests: XCTestCase {
     setSwitch("model-smart-formatting", enabled: false)
     XCTAssertEqual(automaticPunctuation.value as? String, "0")
     setSwitch("model-automatic-punctuation", enabled: true)
-
-    companion.launchArguments = []
-    companion.launch()
   }
 
   func testSonioxAndOpenAIStreamInPlace() {
@@ -354,9 +348,6 @@ final class EvenPhraseUITests: XCTestCase {
       XCTAssertEqual(host.staticTexts["host-inactive-transitions"].label, transitions)
       XCTAssertEqual(companion.state, .notRunning)
     }
-
-    companion.launchArguments = []
-    companion.launch()
   }
 
   private func allowMicrophone() {
