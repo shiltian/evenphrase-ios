@@ -1,0 +1,421 @@
+import XCTest
+
+@MainActor
+final class EvenPhraseUITests: XCTestCase {
+    private let companion = XCUIApplication(bundleIdentifier: "me.tianshilei.evenphrase")
+    private let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private let host = XCUIApplication(bundleIdentifier: "me.tianshilei.evenphrase.testhost")
+
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = false
+        companion.launchArguments = ["--simulate-speech"]
+    }
+
+    func testStoredAPIKeyUsesOneEditableField() {
+        companion.launch()
+        companion.buttons["speech-credentials"].tap()
+
+        let masked = companion.secureTextFields["provider-api-key"]
+        let revealed = companion.textFields["provider-api-key"]
+        let visibility = companion.buttons["api-key-visibility"]
+        let save = companion.buttons["save-api-key"]
+        let remove = companion.buttons["Remove API Key"]
+        XCTAssertTrue(masked.waitForExistence(timeout: 5))
+        if remove.exists { remove.tap() }
+
+        masked.tap()
+        masked.typeText("simulator-")
+        visibility.tap()
+        XCTAssertTrue(revealed.waitForExistence(timeout: 5))
+        XCTAssertEqual(revealed.value as? String, "simulator-")
+        revealed.typeText("fixture-key")
+        XCTAssertEqual(revealed.value as? String, "simulator-fixture-key")
+        confirmKeySave()
+
+        XCTAssertTrue(masked.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled)
+        companion.terminate()
+        companion.launch()
+        companion.buttons["speech-credentials"].tap()
+        XCTAssertTrue(masked.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled)
+
+        visibility.tap()
+        XCTAssertTrue(revealed.waitForExistence(timeout: 5))
+        XCTAssertEqual(revealed.value as? String, "simulator-fixture-key")
+        revealed.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        revealed.typeText("-edited")
+        visibility.tap()
+        XCTAssertTrue(masked.waitForExistence(timeout: 5))
+        confirmKeySave()
+
+        visibility.tap()
+        XCTAssertTrue(revealed.waitForExistence(timeout: 5))
+        XCTAssertEqual(revealed.value as? String, "simulator-fixture-key-edited")
+        XCUIDevice.shared.press(.home)
+        companion.activate()
+        XCTAssertTrue(masked.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled)
+        remove.tap()
+        XCTAssertFalse(remove.exists)
+
+        companion.launchArguments = []
+        companion.launch()
+    }
+
+    func testKeyboardRunsInAnotherAppWithCompanionTerminated() {
+        allowMicrophone()
+        companion.navigationBars.buttons.firstMatch.tap()
+        chooseSpeechProvider("Deepgram")
+        checkDefaultModel("Nova-3 Multilingual")
+        chooseSpeechLanguages(["en", "zh"])
+        companion.buttons["speech-credentials"].tap()
+        let removeKey = companion.buttons["Remove API Key"]
+        if removeKey.exists { removeKey.tap() }
+        enableKeyboard(fullAccess: false)
+
+        let mic = host.buttons["keyboard-microphone"]
+        let status = host.staticTexts["dictation-status"]
+        var input = openHostField()
+        XCTAssertFalse(mic.isEnabled)
+        XCTAssertEqual(status.label, "Allow Full Access in Settings")
+        typeTestLetter(into: input)
+        let typedOffline = input.value as? String ?? ""
+        typingKey("Keyboard Type - numeric").tap()
+        typingKey("1").tap()
+        XCTAssertEqual(input.value as? String, typedOffline + "1")
+        typingKey("Backspace").tap()
+        XCTAssertEqual(input.value as? String, typedOffline)
+        let letters = host.keys.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Keyboard Type - alphabetic")).firstMatch
+        XCTAssertTrue(letters.waitForExistence(timeout: 4), host.debugDescription)
+        letters.tap()
+        attachScreen("KeyboardKit typing without Full Access")
+
+        enableKeyboard()
+        input = openHostField()
+        XCTAssertFalse(mic.isEnabled)
+        XCTAssertEqual(status.label, "Add the provider’s API key in EvenPhrase")
+        typeTestLetter(into: input)
+
+        saveSimulatedKey()
+        companion.terminate()
+        XCTAssertEqual(companion.state, .notRunning)
+
+        input = openHostField()
+        let transitions = host.staticTexts["host-inactive-transitions"].label
+        typeTestLetter(into: input)
+        let typed = input.value as? String ?? ""
+        XCTAssertTrue(mic.isEnabled)
+
+        XCTAssertFalse(status.exists)
+
+        for attempt in 1...2 {
+            XCTAssertEqual(host.state, .runningForeground)
+            mic.tap()
+            waitUntilStreaming(status)
+            attachScreen("Capture attempt \(attempt)")
+            XCTAssertEqual(companion.state, .notRunning)
+            XCTAssertEqual(host.state, .runningForeground)
+            XCTAssertEqual(host.staticTexts["host-inactive-transitions"].label, transitions)
+
+            mic.tap()
+            let expected = typed + String(repeating: " Hello from the keyboard.", count: attempt)
+            waitFor(NSPredicate(format: "value == %@", expected), on: input, timeout: 7)
+            attachScreen("After Stop \(attempt)")
+            XCTAssertEqual(host.state, .runningForeground)
+            XCTAssertEqual(host.staticTexts["host-inactive-transitions"].label, transitions)
+            XCTAssertEqual(companion.state, .notRunning)
+        }
+
+        mic.tap()
+        waitUntilStreaming(status)
+        let letter = typingKey("b")
+        let typedDuringRecording = (input.value as? String ?? "") + letter.label
+        letter.tap()
+        waitFor(NSPredicate(format: "enabled == true"), on: mic, timeout: 4)
+        XCTAssertEqual(input.value as? String, typedDuringRecording)
+
+        let previousText = input.value as? String
+        mic.tap()
+        waitUntilStreaming(status)
+        host.buttons["keyboard-menu"].tap()
+        waitFor(NSPredicate(format: "enabled == true"), on: mic, timeout: 4)
+        XCTAssertEqual(input.value as? String, previousText)
+
+        mic.tap()
+        waitUntilStreaming(status)
+        let second = host.textFields["host-second-input"]
+        second.tap()
+        waitFor(NSPredicate(format: "label == %@", "Dictate"), on: mic, timeout: 4)
+        XCTAssertEqual(input.value as? String, previousText)
+        XCTAssertEqual(second.value as? String, "Second field")
+        XCTAssertEqual(host.staticTexts["host-inactive-transitions"].label, transitions)
+        XCTAssertEqual(companion.state, .notRunning)
+
+        host.buttons["keyboard-menu"].tap()
+        let autoDetect = host.buttons["Auto-detect"].firstMatch
+        XCTAssertTrue(autoDetect.waitForExistence(timeout: 4), host.debugDescription)
+        XCTAssertTrue(host.buttons["🇺🇸 English"].exists, host.debugDescription)
+        XCTAssertTrue(host.buttons["🇨🇳 Mandarin Chinese"].exists, host.debugDescription)
+        autoDetect.tap()
+        XCTAssertFalse(status.exists)
+
+        companion.launch()
+        companion.buttons["speech-credentials"].tap()
+        XCTAssertTrue(companion.navigationBars["Deepgram API Key"].waitForExistence(timeout: 5))
+        companion.terminate()
+        _ = openHostField()
+        XCTAssertTrue(mic.isEnabled)
+        XCTAssertFalse(status.exists)
+
+        companion.launchArguments = []
+        companion.launch()
+    }
+
+    func testToolbarMenuOpensEvenPhrase() {
+        companion.launch()
+        companion.terminate()
+        enableKeyboard()
+        _ = openHostField()
+        attachScreen("Dictation toolbar")
+
+        host.buttons["keyboard-menu"].tap()
+        let open = host.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Open EvenPhrase")).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 5), host.debugDescription)
+        attachScreen("Dictation menu")
+        open.tap()
+        waitFor(NSPredicate(format: "state == %d", XCUIApplication.State.runningForeground.rawValue), on: companion, timeout: 8)
+    }
+
+    func testSonioxAndOpenAIStreamInPlace() {
+        allowMicrophone()
+        enableKeyboard()
+
+        for (provider, model) in [("Soniox", "STT v6 Real-Time"), ("OpenAI", "GPT-Live-Transcribe")] {
+            companion.launch()
+            chooseSpeechProvider(provider)
+            checkDefaultModel(model)
+            let livePreview = companion.switches["speech-live-preview"]
+            XCTAssertTrue(livePreview.waitForExistence(timeout: 5))
+            if livePreview.value as? String != "1" {
+                livePreview.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+            }
+            XCTAssertEqual(livePreview.value as? String, "1")
+            saveSimulatedKey()
+            companion.terminate()
+
+            let input = openHostField()
+            let before = input.value as? String
+            let transitions = host.staticTexts["host-inactive-transitions"].label
+            let mic = host.buttons["keyboard-microphone"]
+            XCTAssertTrue(mic.isEnabled)
+            mic.tap()
+            waitUntilStreaming(host.staticTexts["dictation-status"])
+            let preview = host.staticTexts["dictation-preview"]
+            XCTAssertTrue(preview.waitForExistence(timeout: 5), provider)
+            XCTAssertTrue(preview.label.hasPrefix("Hello from"), provider)
+            XCTAssertEqual(input.value as? String, before)
+            attachScreen("\(provider) live preview")
+
+            mic.tap()
+            waitFor(NSPredicate(format: "value == %@", "Hello from the keyboard."), on: input, timeout: 7)
+            XCTAssertFalse(preview.exists)
+            XCTAssertEqual(host.state, .runningForeground)
+            XCTAssertEqual(host.staticTexts["host-inactive-transitions"].label, transitions)
+            XCTAssertEqual(companion.state, .notRunning)
+        }
+
+        companion.launchArguments = []
+        companion.launch()
+    }
+
+    private func allowMicrophone() {
+        companion.launch()
+        XCTAssertTrue(companion.navigationBars["EvenPhrase"].waitForExistence(timeout: 5))
+        let setup = companion.buttons["keyboard-setup"]
+        for _ in 0..<5 where !setup.isHittable { companion.swipeUp() }
+        XCTAssertTrue(setup.isHittable, companion.debugDescription)
+        setup.tap()
+        let permission = companion.staticTexts["microphone-permission"]
+        XCTAssertTrue(permission.waitForExistence(timeout: 5))
+        if permission.label == "Microphone allowed" { return }
+
+        companion.buttons["allow-microphone"].tap()
+        let alert = springboard.alerts.firstMatch
+        if alert.waitForExistence(timeout: 3) {
+            let allow = alert.buttons["Allow"].firstMatch
+            if allow.exists {
+                allow.tap()
+            } else {
+                alert.buttons["OK"].firstMatch.tap()
+            }
+        }
+        let granted = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "Microphone allowed"), object: permission
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [granted], timeout: 5), .completed)
+    }
+
+    private func saveSimulatedKey() {
+        companion.launch()
+        companion.buttons["speech-credentials"].tap()
+        let field = companion.secureTextFields["provider-api-key"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let remove = companion.buttons["Remove API Key"]
+        if remove.exists { remove.tap() }
+        field.tap()
+        field.typeText("simulator-fixture-key")
+        confirmKeySave()
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), companion.debugDescription)
+    }
+
+    private func confirmKeySave() {
+        companion.buttons["save-api-key"].tap()
+        let consent = companion.alerts.buttons["Allow and Save"]
+        XCTAssertTrue(consent.waitForExistence(timeout: 4))
+        consent.tap()
+    }
+
+    private func chooseSpeechProvider(_ title: String) {
+        let picker = companion.buttons["speech-provider"]
+        for _ in 0..<5 where !picker.isHittable { companion.swipeDown() }
+        XCTAssertTrue(picker.isHittable, companion.debugDescription)
+        picker.tap()
+        let option = companion.buttons[title].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 4), companion.debugDescription)
+        XCTAssertFalse(companion.buttons["Select Provider"].exists)
+        let titles = ["Deepgram", "OpenAI", "Soniox"]
+        let positions = titles.map { companion.buttons[$0].firstMatch.frame.minY }
+        XCTAssertEqual(positions, positions.sorted())
+        option.tap()
+    }
+
+    private func checkDefaultModel(_ title: String) {
+        attachScreen("Default model · \(title)")
+        companion.buttons["speech-model"].tap()
+        let option = companion.buttons[title].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 4), companion.debugDescription)
+        XCTAssertFalse(companion.buttons["Select Model"].exists)
+        companion.navigationBars["EvenPhrase"].tap()
+    }
+
+    private func chooseSpeechLanguages(_ ids: [String]) {
+        companion.buttons["speech-languages"].tap()
+        let autoDetect = companion.buttons["language-auto"]
+        XCTAssertTrue(autoDetect.waitForExistence(timeout: 5))
+        autoDetect.tap()
+        for id in ids {
+            let language = companion.buttons["language-\(id)"]
+            for _ in 0..<10 where !language.isHittable { companion.swipeUp() }
+            XCTAssertTrue(language.isHittable, companion.debugDescription)
+            language.tap()
+        }
+        companion.navigationBars["Speech Languages"].buttons.firstMatch.tap()
+    }
+
+    private func openHostField() -> XCUIElement {
+        host.launch()
+        let input = host.textFields["host-input"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        selectKeyboard()
+        return input
+    }
+
+    private func typingKey(_ label: String) -> XCUIElement {
+        let key = host.keys.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+        XCTAssertTrue(key.waitForExistence(timeout: 4), host.debugDescription)
+        return key
+    }
+
+    private func typeTestLetter(into field: XCUIElement) {
+        let letter = typingKey("a")
+        let label = letter.label
+        letter.tap()
+        XCTAssertEqual(field.value as? String, label)
+    }
+
+    private func waitUntilStreaming(_ status: XCUIElement) {
+        waitFor(NSPredicate(format: "label BEGINSWITH %@ AND NOT (label CONTAINS %@)", "Listening", "Connecting"), on: status, timeout: 8)
+    }
+
+    private func waitFor(_ predicate: NSPredicate, on element: XCUIElement, timeout: TimeInterval) {
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: timeout), .completed, host.debugDescription)
+    }
+
+    private func enableKeyboard(fullAccess allowsFullAccess: Bool = true) {
+        settings.launch()
+        for _ in 0..<4 {
+            let back = settings.navigationBars.buttons.firstMatch
+            if settings.navigationBars["Settings"].exists || !back.exists { break }
+            back.tap()
+        }
+        tapSettingsText("General")
+        tapSettingsText("Keyboard")
+        let installed = settings.buttons["KEYBOARDS"].firstMatch
+        XCTAssertTrue(installed.waitForExistence(timeout: 3))
+        installed.tap()
+
+        let keyboard = settings.cells.matching(NSPredicate(format: "label CONTAINS %@", "EvenPhrase")).firstMatch
+        if !keyboard.exists {
+            let addKeyboard = settings.buttons["AddNewKeyboard"].firstMatch
+            XCTAssertTrue(addKeyboard.waitForExistence(timeout: 3), settings.debugDescription)
+            addKeyboard.tap()
+            XCTAssertTrue(keyboard.waitForExistence(timeout: 5), settings.debugDescription)
+            keyboard.tap()
+        }
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        keyboard.tap()
+
+        let fullAccess = settings.switches["Allow Full Access"].firstMatch
+        XCTAssertTrue(fullAccess.waitForExistence(timeout: 5), settings.debugDescription)
+        let desiredValue = allowsFullAccess ? "1" : "0"
+        if fullAccess.value as? String != desiredValue {
+            fullAccess.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()
+            if allowsFullAccess {
+                let localAllow = settings.alerts.buttons["Allow"].firstMatch
+                let systemAllow = springboard.alerts.buttons["Allow"].firstMatch
+                if localAllow.waitForExistence(timeout: 2) {
+                    localAllow.tap()
+                } else if systemAllow.waitForExistence(timeout: 2) {
+                    systemAllow.tap()
+                }
+            }
+        }
+        XCTAssertEqual(fullAccess.value as? String, desiredValue)
+    }
+
+    private func tapSettingsText(_ title: String) {
+        let item = settings.staticTexts[title].firstMatch
+        for _ in 0..<5 where !item.isHittable { settings.swipeUp() }
+        XCTAssertTrue(item.isHittable, "\(title) is missing. \(settings.debugDescription)")
+        item.tap()
+    }
+
+    private func selectKeyboard() {
+        let microphone = host.buttons["keyboard-microphone"]
+        if microphone.waitForExistence(timeout: 1) { return }
+
+        let nextKeyboard = host.descendants(matching: .any).matching(NSPredicate(
+            format: "label ==[c] %@ OR label ==[c] %@", "Next keyboard", "International"
+        )).firstMatch
+        XCTAssertTrue(nextKeyboard.waitForExistence(timeout: 3), host.debugDescription)
+        nextKeyboard.press(forDuration: 0.8)
+        let keyboard = host.descendants(matching: .any).matching(NSPredicate(
+            format: "label == %@", "EvenPhrase"
+        )).firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 3), host.debugDescription)
+        keyboard.tap()
+        XCTAssertTrue(microphone.waitForExistence(timeout: 8), host.debugDescription)
+    }
+
+    private func attachScreen(_ name: String) {
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+}

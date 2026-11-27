@@ -1,0 +1,159 @@
+import Foundation
+
+enum SpeechProvider: String, CaseIterable, Identifiable {
+    case deepgram
+    case soniox
+    case openAI = "openai"
+
+    static let alphabetical = allCases.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .deepgram: "Deepgram"
+        case .soniox: "Soniox"
+        case .openAI: "OpenAI"
+        }
+    }
+
+    var models: [SpeechModel] {
+        let models: [SpeechModel] = switch self {
+        case .deepgram:
+            [SpeechModel(provider: self, id: "nova-3", title: "Nova-3 Multilingual",
+                         languages: SpeechLanguage.nova3, supportsAutoDetect: true)]
+        case .soniox:
+            [SpeechModel(provider: self, id: "stt-rt-v6", title: "STT v6 Real-Time",
+                         languages: SpeechLanguage.soniox, supportsAutoDetect: true)]
+        case .openAI:
+            [SpeechModel(provider: self, id: "gpt-live-transcribe", title: "GPT-Live-Transcribe",
+                         languages: SpeechLanguage.openAI, supportsAutoDetect: true)]
+        }
+        return models.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+}
+
+struct SpeechModel: Identifiable, Equatable {
+    let provider: SpeechProvider
+    let id: String
+    let title: String
+    let languages: [SpeechLanguage]
+    let supportsAutoDetect: Bool
+
+    var preferredSampleRate: Int? {
+        provider == .openAI ? 24_000 : nil
+    }
+
+    func languageSelection(matching ids: [String]) -> [SpeechLanguage] {
+        let ids = Set(ids)
+        let selected = languages.filter { ids.contains($0.id) }
+        if selected.isEmpty, !supportsAutoDetect { return Array(languages.prefix(1)) }
+        return selected
+    }
+}
+
+struct SpeechSelection: Equatable {
+    let provider: SpeechProvider
+    let model: SpeechModel
+
+    init(provider: SpeechProvider? = nil, modelID: String? = nil) {
+        let selectedProvider = provider ?? SpeechProvider.alphabetical[0]
+        let models = selectedProvider.models
+        self.provider = selectedProvider
+        // Every provider in the catalog offers at least one model.
+        model = models.first { $0.id == modelID } ?? models[0]
+    }
+}
+
+struct SpeechLanguage: Identifiable, Equatable {
+    let id: String
+    let hintCode: String
+
+    var title: String {
+        switch id {
+        case "zh": "Mandarin Chinese"
+        case "yue": "Cantonese"
+        case "nl-BE": "Flemish"
+        default: Locale.current.localizedString(forLanguageCode: id) ?? id
+        }
+    }
+
+    var flag: String? { Self.flags[id] }
+
+    var menuTitle: String {
+        guard let flag else { return title }
+        return "\(flag) \(title)"
+    }
+
+    private static let flags = [
+        "af": "🇿🇦", "ar": "🇸🇦", "az": "🇦🇿", "be": "🇧🇾", "bg": "🇧🇬", "bn": "🇧🇩",
+        "bs": "🇧🇦", "ca": "🇦🇩", "cs": "🇨🇿", "da": "🇩🇰", "de": "🇩🇪", "el": "🇬🇷",
+        "en": "🇺🇸", "es": "🇪🇸", "et": "🇪🇪", "eu": "🇪🇸", "fa": "🇮🇷", "fi": "🇫🇮",
+        "fr": "🇫🇷", "gl": "🇪🇸", "gu": "🇮🇳", "he": "🇮🇱", "hi": "🇮🇳", "hr": "🇭🇷",
+        "hu": "🇭🇺", "id": "🇮🇩", "it": "🇮🇹", "ja": "🇯🇵", "kk": "🇰🇿", "kn": "🇮🇳",
+        "ko": "🇰🇷", "lt": "🇱🇹", "lv": "🇱🇻", "mk": "🇲🇰", "ml": "🇮🇳", "mr": "🇮🇳",
+        "ms": "🇲🇾", "nl": "🇳🇱", "nl-BE": "🇧🇪", "no": "🇳🇴", "pa": "🇮🇳", "pl": "🇵🇱",
+        "pt": "🇵🇹", "ro": "🇷🇴", "ru": "🇷🇺", "sk": "🇸🇰", "sl": "🇸🇮", "sq": "🇦🇱",
+        "sr": "🇷🇸", "sv": "🇸🇪", "sw": "🇹🇿", "ta": "🇮🇳", "te": "🇮🇳", "th": "🇹🇭",
+        "tl": "🇵🇭", "tr": "🇹🇷", "uk": "🇺🇦", "ur": "🇵🇰", "vi": "🇻🇳", "xh": "🇿🇦",
+        "yue": "🇭🇰", "zh": "🇨🇳", "zu": "🇿🇦",
+        "cy": "\u{1F3F4}\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}"
+    ]
+
+    static let nova3 = catalog("""
+        af ar be bn bs bg ca yue zh hr cs da nl en et fi nl-BE fr gl de el gu he hi hu id it ja kn ko
+        lv lt mk ms mr no fa pl pt ro ru sr sk sl es sv tl ta te th tr uk vi xh zu
+        """, hintCodes: ["yue": "zh-HK"])
+
+    static let soniox = catalog("""
+        af sq ar az eu be bn bs bg ca zh hr cs da nl en et fi fr gl de el gu he hi hu id it ja kn kk ko
+        lv lt mk ms ml mr no fa pl pt pa ro ru sr sk sl es sw sv tl ta te th tr uk ur vi cy
+        """)
+
+    // OpenAI publishes accepted code formats and examples. Offer common hints using those formats.
+    static let openAI = catalog("""
+        ar bn bg yue zh ca hr cs da nl en fi fr de el he hi hu id it ja ko ms no fa pl pt ro ru
+        sk es sv ta th tr uk ur vi
+        """, hintCodes: ["zh": "cmn"])
+
+    private static func catalog(_ codes: String, hintCodes: [String: String] = [:]) -> [SpeechLanguage] {
+        codes.split(whereSeparator: \.isWhitespace).map { code in
+            let id = String(code)
+            return SpeechLanguage(id: id, hintCode: hintCodes[id] ?? id)
+        }
+        .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+}
+
+extension Array where Element == SpeechLanguage {
+    var summary: String {
+        switch count {
+        case 0: "Auto-detect"
+        case 1, 2: map(\.title).joined(separator: " + ")
+        default: "\(count) languages"
+        }
+    }
+}
+
+enum OpenAITranscriptionDelay: String, CaseIterable, Identifiable {
+    case automatic, minimal, low, medium, high, xhigh
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .automatic: "Provider Default"
+        case .minimal: "Minimal"
+        case .low: "Low"
+        case .medium: "Medium"
+        case .high: "High"
+        case .xhigh: "Extra High"
+        }
+    }
+}
+
+struct DictationOptions {
+    let languageHints: [String]
+    let vocabulary: [String]
+    let livePreview: Bool
+}

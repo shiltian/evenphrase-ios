@@ -1,0 +1,47 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "srgb:0.20784,0.27059,0.50196,1.00000",
+          "srgb:0.11373,0.14510,0.30588,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.09412,0.12157,0.25882,1.00000",
+          "srgb:0.04706,0.06275,0.14902,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "name": "Upper Stroke",
+          "image-name": "upper-stroke.svg",
+          "glass": true
+        },
+        {
+          "name": "Lower Stroke",
+          "image-name": "lower-stroke.svg",
+          "glass": true
+        }
+      ],
+      "lighting": "individual",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.18
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

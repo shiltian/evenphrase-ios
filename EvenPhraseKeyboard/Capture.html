@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>EvenPhrase Microphone</title>
+<body>
+<script id="worklet-source" type="text/plain">
+class PCMCapture extends AudioWorkletProcessor {
+    constructor() {
+        super();
+        this.packetLength = Math.round(sampleRate / 20);
+        this.packet = new Int16Array(this.packetLength);
+        this.offset = 0;
+        this.port.onmessage = ({ data }) => {
+            if (data !== "flush") return;
+            const tail = this.packet.slice(0, this.offset).buffer;
+            this.offset = 0;
+            this.port.postMessage({ tail }, [tail]);
+        };
+    }
+
+    process(inputs) {
+        const channel = inputs[0]?.[0];
+        if (!channel) return true;
+
+        for (const sample of channel) {
+            const bounded = Math.max(-1, Math.min(1, sample));
+            this.packet[this.offset++] = Math.round(bounded * 32767);
+            if (this.offset === this.packetLength) {
+                const packet = this.packet.buffer;
+                this.port.postMessage(packet, [packet]);
+                this.packet = new Int16Array(this.packetLength);
+                this.offset = 0;
+            }
+        }
+        return true;
+    }
+}
+
+registerProcessor("pcm-capture", PCMCapture);
+</script>
+<script>
+    let capture = null;
+    let closing = null;
+
+    function post(message) {
+        window.webkit.messageHandlers.voiceCapture.postMessage(message);
+    }
+
+    function encode(packet) {
+        return btoa(String.fromCharCode(...new Uint8Array(packet)));
+    }
+
+    function drain(port) {
+        return new Promise(resolve => {
+            const pending = [];
+            const timer = setTimeout(() => resolve(pending), 100);
+            port.onmessage = ({ data }) => {
+                if (data.tail) {
+                    clearTimeout(timer);
+                    if (data.tail.byteLength) pending.push(encode(data.tail));
+                    resolve(pending);
+                } else {
+                    pending.push(encode(data));
+                }
+            };
+            port.postMessage("flush");
+        });
+    }
+
+    function stop(id, flush = false) {
+        if (closing?.id === id) return closing.result;
+        if (!capture) return Promise.resolve({ closed: true });
+        if (capture.id !== id) return Promise.resolve({ closed: false });
+
+        const stopped = capture;
+        capture = null;
+        clearTimeout(stopped.deadline);
+        const tracks = stopped.stream?.getTracks() ?? [];
+        for (const track of tracks) track.stop();
+        const result = closeGraph(stopped, tracks, flush).finally(() => {
+            if (closing?.id === id) closing = null;
+        });
+        closing = { id, result };
+        return result;
+    }
+
+    async function closeGraph(run, tracks, flush) {
+        const port = run.worklet?.port;
+        const pending = flush && port ? await drain(port) : [];
+        port?.close();
+        run.source?.disconnect();
+        run.worklet?.disconnect();
+        const context = run.context;
+        if (context && context.state !== "closed") {
+            await context.close().catch(() => {});
+        }
+        if (navigator.audioSession) navigator.audioSession.type = "auto";
+        return {
+            closed: (!context || context.state === "closed") && tracks.every(track => track.readyState === "ended"),
+            pending
+        };
+    }
+
+    function fail(id, error) {
+        if (capture?.id !== id) return;
+        void stop(id).catch(() => {});
+        post({ kind: "error", id, error });
+    }
+
+    async function start(id, sampleRate) {
+        if (capture !== null || closing !== null) return;
+
+        const run = { id };
+        capture = run;
+        run.deadline = setTimeout(() => fail(id, "RecordingTimeout"), 125000);
+
+        try {
+            if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+                throw new Error("Microphone capture is unavailable in this WebKit context.");
+            }
+            if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
+
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: { channelCount: 1, echoCancellation: false, autoGainControl: false, noiseSuppression: false },
+                video: false
+            });
+            if (capture !== run) {
+                stream.getTracks().forEach(track => track.stop());
+                return;
+            }
+
+            run.stream = stream;
+            const track = stream.getAudioTracks()[0];
+            track.addEventListener("ended", () => fail(id, "TrackEnded"));
+            const context = new AudioContext(sampleRate ? { sampleRate } : {});
+            run.context = context;
+            post({ kind: "format", id, sampleRate: context.sampleRate });
+            const module = URL.createObjectURL(new Blob(
+                [document.getElementById("worklet-source").textContent], { type: "text/javascript" }
+            ));
+            try {
+                await context.audioWorklet.addModule(module);
+            } finally {
+                URL.revokeObjectURL(module);
+            }
+            if (capture !== run) return;
+
+            run.source = context.createMediaStreamSource(stream);
+            run.worklet = new AudioWorkletNode(context, "pcm-capture", {
+                numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit"
+            });
+            run.worklet.port.onmessage = ({ data }) => {
+                if (capture !== run) return;
+                post({ kind: "pcm", id, encoded: encode(data) });
+            };
+            run.worklet.onprocessorerror = () => fail(id, "WorkletStopped");
+            run.source.connect(run.worklet);
+            await context.resume();
+        } catch (error) {
+            fail(id, error.name);
+        }
+    }
+
+    window.voiceCapture = { start, stop };
+    window.addEventListener("pagehide", () => {
+        if (capture) fail(capture.id, "The capture page closed.");
+    });
+</script>
+</body>
+</html>

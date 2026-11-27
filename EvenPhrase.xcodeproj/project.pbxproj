@@ -1,0 +1,682 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* EvenPhraseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* EvenPhraseApp.swift */; };
+		A10000000000000000000002 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* KeyboardViewController.swift */; };
+		A10000000000000000000003 /* WebMicrophone.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* WebMicrophone.swift */; };
+		A10000000000000000000004 /* Capture.html in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* Capture.html */; };
+		A10000000000000000000005 /* EvenPhraseKeyboard.appex in Embed Keyboard Extension */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* EvenPhraseKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000006 /* EvenPhraseUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* EvenPhraseUITests.swift */; };
+		A10000000000000000000007 /* EvenPhraseTestHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* EvenPhraseTestHost.swift */; };
+		A10000000000000000000008 /* VoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* VoiceSettings.swift */; };
+		A10000000000000000000009 /* VoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* VoiceSettings.swift */; };
+		A1000000000000000000000A /* DictationToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* DictationToolbar.swift */; };
+		A1000000000000000000000B /* DeepgramStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E /* DeepgramStream.swift */; };
+		A1000000000000000000000C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* PrivacyInfo.xcprivacy */; };
+		A1000000000000000000000D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* PrivacyInfo.xcprivacy */; };
+		A1000000000000000000000E /* SpeechCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* SpeechCatalog.swift */; };
+		A1000000000000000000000F /* SpeechCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* SpeechCatalog.swift */; };
+		A10000000000000000000010 /* LiveSpeechStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* LiveSpeechStream.swift */; };
+		A10000000000000000000011 /* KeyboardKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000002 /* KeyboardKit */; };
+		A10000000000000000000012 /* SonioxStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* SonioxStream.swift */; };
+		A10000000000000000000013 /* OpenAIStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* OpenAIStream.swift */; };
+		A10000000000000000000014 /* SimulatedSpeechSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* SimulatedSpeechSocket.swift */; };
+		A10000000000000000000015 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* AppIcon.icon */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A90000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A50000000000000000000004 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A50000000000000000000002;
+			remoteInfo = EvenPhraseKeyboard;
+		};
+		A90000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A50000000000000000000004 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A50000000000000000000001;
+			remoteInfo = EvenPhrase;
+		};
+		A90000000000000000000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A50000000000000000000004 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A50000000000000000000005;
+			remoteInfo = EvenPhraseTestHost;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A40000000000000000000004 /* Embed Keyboard Extension */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000000000000000000005 /* EvenPhraseKeyboard.appex in Embed Keyboard Extension */,
+			);
+			name = "Embed Keyboard Extension";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		A20000000000000000000001 /* EvenPhraseApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvenPhraseApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
+		A20000000000000000000003 /* WebMicrophone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebMicrophone.swift; sourceTree = "<group>"; };
+		A20000000000000000000004 /* Capture.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = Capture.html; sourceTree = "<group>"; };
+		A20000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A20000000000000000000006 /* EvenPhraseUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvenPhraseUITests.swift; sourceTree = "<group>"; };
+		A20000000000000000000007 /* EvenPhrase.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = EvenPhrase.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000008 /* EvenPhraseKeyboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = EvenPhraseKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000009 /* EvenPhraseUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = EvenPhraseUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A2000000000000000000000A /* EvenPhraseTestHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvenPhraseTestHost.swift; sourceTree = "<group>"; };
+		A2000000000000000000000B /* EvenPhraseTestHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = EvenPhraseTestHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A2000000000000000000000C /* VoiceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSettings.swift; sourceTree = "<group>"; };
+		A2000000000000000000000D /* DictationToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationToolbar.swift; sourceTree = "<group>"; };
+		A2000000000000000000000E /* DeepgramStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepgramStream.swift; sourceTree = "<group>"; };
+		A2000000000000000000000F /* EvenPhrase.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = EvenPhrase.entitlements; sourceTree = "<group>"; };
+		A20000000000000000000010 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A20000000000000000000011 /* KeyboardUIKit.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KeyboardUIKit.h; sourceTree = "<group>"; };
+		A20000000000000000000012 /* SpeechCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechCatalog.swift; sourceTree = "<group>"; };
+		A20000000000000000000013 /* LiveSpeechStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSpeechStream.swift; sourceTree = "<group>"; };
+		A20000000000000000000014 /* SonioxStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SonioxStream.swift; sourceTree = "<group>"; };
+		A20000000000000000000015 /* OpenAIStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIStream.swift; sourceTree = "<group>"; };
+		A20000000000000000000016 /* SimulatedSpeechSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedSpeechSocket.swift; sourceTree = "<group>"; };
+		A20000000000000000000017 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A20000000000000000000018 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A40000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000011 /* KeyboardKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A30000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A30000000000000000000002 /* EvenPhrase */,
+				A30000000000000000000003 /* EvenPhraseKeyboard */,
+				A30000000000000000000007 /* Shared */,
+				A30000000000000000000004 /* EvenPhraseUITests */,
+				A30000000000000000000006 /* EvenPhraseTestHost */,
+				A30000000000000000000005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A30000000000000000000002 /* EvenPhrase */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000001 /* EvenPhraseApp.swift */,
+				A20000000000000000000018 /* AppIcon.icon */,
+				A20000000000000000000017 /* Info.plist */,
+			);
+			path = EvenPhrase;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000003 /* EvenPhraseKeyboard */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000002 /* KeyboardViewController.swift */,
+				A2000000000000000000000D /* DictationToolbar.swift */,
+				A20000000000000000000013 /* LiveSpeechStream.swift */,
+				A2000000000000000000000E /* DeepgramStream.swift */,
+				A20000000000000000000014 /* SonioxStream.swift */,
+				A20000000000000000000015 /* OpenAIStream.swift */,
+				A20000000000000000000016 /* SimulatedSpeechSocket.swift */,
+				A20000000000000000000011 /* KeyboardUIKit.h */,
+				A20000000000000000000003 /* WebMicrophone.swift */,
+				A20000000000000000000004 /* Capture.html */,
+				A20000000000000000000005 /* Info.plist */,
+			);
+			path = EvenPhraseKeyboard;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000004 /* EvenPhraseUITests */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000006 /* EvenPhraseUITests.swift */,
+			);
+			path = EvenPhraseUITests;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000005 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000007 /* EvenPhrase.app */,
+				A20000000000000000000008 /* EvenPhraseKeyboard.appex */,
+				A20000000000000000000009 /* EvenPhraseUITests.xctest */,
+				A2000000000000000000000B /* EvenPhraseTestHost.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000006 /* EvenPhraseTestHost */ = {
+			isa = PBXGroup;
+			children = (
+				A2000000000000000000000A /* EvenPhraseTestHost.swift */,
+			);
+			path = EvenPhraseTestHost;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000007 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				A2000000000000000000000C /* VoiceSettings.swift */,
+				A20000000000000000000012 /* SpeechCatalog.swift */,
+				A2000000000000000000000F /* EvenPhrase.entitlements */,
+				A20000000000000000000010 /* PrivacyInfo.xcprivacy */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A50000000000000000000001 /* EvenPhrase */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A60000000000000000000002 /* Build configuration list for PBXNativeTarget "EvenPhrase" */;
+			buildPhases = (
+				A40000000000000000000001 /* Sources */,
+				A40000000000000000000008 /* Frameworks */,
+				A40000000000000000000007 /* Resources */,
+				A40000000000000000000004 /* Embed Keyboard Extension */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A80000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = EvenPhrase;
+			packageProductDependencies = (
+				AA0000000000000000000002 /* KeyboardKit */,
+			);
+			productName = EvenPhrase;
+			productReference = A20000000000000000000007 /* EvenPhrase.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A50000000000000000000002 /* EvenPhraseKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A60000000000000000000003 /* Build configuration list for PBXNativeTarget "EvenPhraseKeyboard" */;
+			buildPhases = (
+				A40000000000000000000002 /* Sources */,
+				A40000000000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = EvenPhraseKeyboard;
+			productName = EvenPhraseKeyboard;
+			productReference = A20000000000000000000008 /* EvenPhraseKeyboard.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A50000000000000000000003 /* EvenPhraseUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A60000000000000000000004 /* Build configuration list for PBXNativeTarget "EvenPhraseUITests" */;
+			buildPhases = (
+				A40000000000000000000005 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A80000000000000000000002 /* PBXTargetDependency */,
+				A80000000000000000000003 /* PBXTargetDependency */,
+			);
+			name = EvenPhraseUITests;
+			productName = EvenPhraseUITests;
+			productReference = A20000000000000000000009 /* EvenPhraseUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		A50000000000000000000005 /* EvenPhraseTestHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A60000000000000000000005 /* Build configuration list for PBXNativeTarget "EvenPhraseTestHost" */;
+			buildPhases = (
+				A40000000000000000000006 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = EvenPhraseTestHost;
+			productName = EvenPhraseTestHost;
+			productReference = A2000000000000000000000B /* EvenPhraseTestHost.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A50000000000000000000004 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					A50000000000000000000003 = {
+						TestTargetID = A50000000000000000000005;
+					};
+				};
+			};
+			buildConfigurationList = A60000000000000000000001 /* Build configuration list for PBXProject "EvenPhrase" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A30000000000000000000001;
+			packageReferences = (
+				AA0000000000000000000001 /* XCRemoteSwiftPackageReference "KeyboardKit" */,
+			);
+			productRefGroup = A30000000000000000000005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A50000000000000000000001 /* EvenPhrase */,
+				A50000000000000000000002 /* EvenPhraseKeyboard */,
+				A50000000000000000000003 /* EvenPhraseUITests */,
+				A50000000000000000000005 /* EvenPhraseTestHost */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A40000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000004 /* Capture.html in Resources */,
+				A1000000000000000000000D /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A40000000000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1000000000000000000000C /* PrivacyInfo.xcprivacy in Resources */,
+				A10000000000000000000015 /* AppIcon.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A40000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000001 /* EvenPhraseApp.swift in Sources */,
+				A10000000000000000000008 /* VoiceSettings.swift in Sources */,
+				A1000000000000000000000E /* SpeechCatalog.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A40000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000002 /* KeyboardViewController.swift in Sources */,
+				A10000000000000000000003 /* WebMicrophone.swift in Sources */,
+				A10000000000000000000009 /* VoiceSettings.swift in Sources */,
+				A1000000000000000000000F /* SpeechCatalog.swift in Sources */,
+				A1000000000000000000000A /* DictationToolbar.swift in Sources */,
+				A10000000000000000000010 /* LiveSpeechStream.swift in Sources */,
+				A1000000000000000000000B /* DeepgramStream.swift in Sources */,
+				A10000000000000000000012 /* SonioxStream.swift in Sources */,
+				A10000000000000000000013 /* OpenAIStream.swift in Sources */,
+				A10000000000000000000014 /* SimulatedSpeechSocket.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A40000000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000006 /* EvenPhraseUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A40000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000007 /* EvenPhraseTestHost.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A80000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A50000000000000000000002 /* EvenPhraseKeyboard */;
+			targetProxy = A90000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		A80000000000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A50000000000000000000001 /* EvenPhrase */;
+			targetProxy = A90000000000000000000002 /* PBXContainerItemProxy */;
+		};
+		A80000000000000000000003 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A50000000000000000000005 /* EvenPhraseTestHost */;
+			targetProxy = A90000000000000000000003 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A70000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A70000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0.0;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A70000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = Shared/EvenPhrase.entitlements;
+				COPY_PHASE_STRIP = NO;
+				DEVELOPMENT_TEAM = F9M3UZ669L;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EvenPhrase/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = EvenPhrase;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Allow EvenPhrase to capture audio when you tap the keyboard microphone.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = me.tianshilei.evenphrase;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		A70000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = Shared/EvenPhrase.entitlements;
+				COPY_PHASE_STRIP = NO;
+				DEVELOPMENT_TEAM = F9M3UZ669L;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EvenPhrase/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = EvenPhrase;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Allow EvenPhrase to capture audio when you tap the keyboard microphone.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = me.tianshilei.evenphrase;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		A70000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = Shared/EvenPhrase.entitlements;
+				DEVELOPMENT_TEAM = F9M3UZ669L;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EvenPhraseKeyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = me.tianshilei.evenphrase.keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = EvenPhraseKeyboard/KeyboardUIKit.h;
+			};
+			name = Debug;
+		};
+		A70000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = Shared/EvenPhrase.entitlements;
+				DEVELOPMENT_TEAM = F9M3UZ669L;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EvenPhraseKeyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = me.tianshilei.evenphrase.keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = EvenPhraseKeyboard/KeyboardUIKit.h;
+			};
+			name = Release;
+		};
+		A70000000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = me.tianshilei.evenphrase.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = EvenPhraseTestHost;
+			};
+			name = Debug;
+		};
+		A70000000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = me.tianshilei.evenphrase.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = EvenPhraseTestHost;
+			};
+			name = Release;
+		};
+		A70000000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = me.tianshilei.evenphrase.testhost;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		A7000000000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = me.tianshilei.evenphrase.testhost;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A60000000000000000000001 /* Build configuration list for PBXProject "EvenPhrase" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A70000000000000000000001 /* Debug */,
+				A70000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A60000000000000000000002 /* Build configuration list for PBXNativeTarget "EvenPhrase" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A70000000000000000000003 /* Debug */,
+				A70000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A60000000000000000000003 /* Build configuration list for PBXNativeTarget "EvenPhraseKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A70000000000000000000005 /* Debug */,
+				A70000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A60000000000000000000004 /* Build configuration list for PBXNativeTarget "EvenPhraseUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A70000000000000000000007 /* Debug */,
+				A70000000000000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A60000000000000000000005 /* Build configuration list for PBXNativeTarget "EvenPhraseTestHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A70000000000000000000009 /* Debug */,
+				A7000000000000000000000A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AA0000000000000000000001 /* XCRemoteSwiftPackageReference "KeyboardKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/KeyboardKit/KeyboardKit.git";
+			requirement = {
+				kind = exactVersion;
+				version = 11.3.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AA0000000000000000000002 /* KeyboardKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0000000000000000000001 /* XCRemoteSwiftPackageReference "KeyboardKit" */;
+			productName = KeyboardKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A50000000000000000000004 /* Project object */;
+}
