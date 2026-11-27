@@ -30,7 +30,7 @@ You need Xcode with the iOS 26 SDK or later. Development uses Xcode 27.2. EvenPh
 
 ## Privacy
 
-EvenPhrase sends audio and configured speech hints directly to the provider you choose. The provider handles billing and data retention under its own terms. API keys are stored in Keychain. Audio and transcripts are held in memory during dictation. EvenPhrase has no account service, inference gateway, or analytics.
+EvenPhrase sends audio and configured speech hints directly to the provider you choose. The provider handles billing and data retention under its own terms. EvenPhrase stores API keys in Keychain and holds audio and transcripts in memory during dictation. [Privacy Policy](PRIVACY.md)
 
 ## Development
 

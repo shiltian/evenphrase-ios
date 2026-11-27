@@ -181,9 +181,18 @@ private struct SettingsView: View {
 }
 
 private struct AppInfoFooter: View {
+  private static let privacyPolicyURL =
+    URL(string: "https://github.com/shiltian/evenphrase-ios/blob/main/PRIVACY.md")!
+
   var body: some View {
     let bundle = Bundle.main
     VStack(spacing: 4) {
+      Link(destination: Self.privacyPolicyURL) {
+        Text("Privacy Policy")
+          .foregroundStyle(Color.accentColor)
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
+      }
       if let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
       {
         if let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String {
