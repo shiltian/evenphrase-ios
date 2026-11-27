@@ -85,15 +85,41 @@ final class KeyboardViewController: KeyboardInputViewController {
         }
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        applyKeyboardPreferences()
+        super.viewWillAppear(animated)
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         visible = true
         notice = nil
-        applyKeyboardPreferences()
         showIdle()
     }
 
+    override func setPreferredKeyboardCase() {
+        if state.keyboardSettings.isAutocapitalizationEnabled {
+            super.setPreferredKeyboardCase()
+        } else if state.keyboardContext.keyboardCase == .uppercased {
+            // KeyboardKit can choose an initial capital even when automatic casing is disabled.
+            setKeyboardCase(.lowercased)
+        }
+    }
+
     private func applyKeyboardPreferences() {
+        let keyboard = state.keyboardSettings
+        let capitalization = settings.isEnabled(.autoCapitalization)
+        let capsLock = settings.isEnabled(.capsLock)
+        let periodShortcut = settings.isEnabled(.periodShortcut)
+        let characterPreview = settings.isEnabled(.characterPreview)
+        if keyboard.isAutocapitalizationEnabled != capitalization { keyboard.isAutocapitalizationEnabled = capitalization }
+        if keyboard.isCapsLockShortcutEnabled != capsLock { keyboard.isCapsLockShortcutEnabled = capsLock }
+        if keyboard.isPeriodShortcutEnabled != periodShortcut { keyboard.isPeriodShortcutEnabled = periodShortcut }
+        if keyboard.isCharacterPreviewEnabled != characterPreview { keyboard.isCharacterPreviewEnabled = characterPreview }
+
+        if !capsLock && state.keyboardContext.keyboardCase == .capsLocked { setKeyboardCase(.lowercased) }
+        setPreferredKeyboardCase()
+
         let feedback = state.feedbackSettings
         let sounds = settings.isEnabled(.keySounds)
         let haptics = settings.isEnabled(.keyHaptics)

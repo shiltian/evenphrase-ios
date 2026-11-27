@@ -82,6 +82,16 @@ private struct SettingsView: View {
                 modelOptions
 
                 Section {
+                    Toggle("Auto-Capitalization", isOn: enabled(.autoCapitalization))
+                        .accessibilityIdentifier("keyboard-auto-capitalization")
+                    Toggle("Enable Caps Lock", isOn: enabled(.capsLock))
+                        .accessibilityIdentifier("keyboard-caps-lock")
+                    Toggle("“.” Shortcut", isOn: enabled(.periodShortcut))
+                        .accessibilityIdentifier("keyboard-period-shortcut")
+                    if UIDevice.current.userInterfaceIdiom == .phone {
+                        Toggle("Character Preview", isOn: enabled(.characterPreview))
+                            .accessibilityIdentifier("keyboard-character-preview")
+                    }
                     Toggle("Key Sounds", isOn: enabled(.keySounds))
                         .accessibilityIdentifier("keyboard-key-sounds")
                     Toggle("Tap Haptics", isOn: enabled(.keyHaptics))

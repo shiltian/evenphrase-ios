@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 @MainActor
@@ -23,6 +24,42 @@ final class EvenPhraseUITests: XCTestCase {
         XCTAssertEqual(DictationInsertion.text("break", before: "un", after: "able", selection: nil), "break")
         XCTAssertEqual(DictationInsertion.text("你好", before: "再见", after: "世界", selection: nil), "你好")
         XCTAssertEqual(DictationInsertion.text("ครับ", before: "สวัสดี", after: nil, selection: nil), "ครับ")
+    }
+
+    func testTypingSwitchesApplyWithoutFullAccess() {
+        enableKeyboard(fullAccess: false)
+        for enabled in [false, true] {
+            companion.launch()
+            setTypingSwitch("keyboard-auto-capitalization", enabled: enabled)
+            setTypingSwitch("keyboard-caps-lock", enabled: enabled)
+            setTypingSwitch("keyboard-period-shortcut", enabled: enabled)
+            if UIDevice.current.userInterfaceIdiom == .phone {
+                setTypingSwitch("keyboard-character-preview", enabled: enabled)
+            }
+            companion.terminate()
+
+            let input = openHostField()
+            XCTAssertFalse(host.buttons["keyboard-microphone"].isEnabled)
+            typingKey("a").tap()
+            XCTAssertEqual(input.value as? String, enabled ? "A" : "a")
+            if !enabled {
+                typingKey("Shift").tap()
+                typingKey("b").tap()
+                XCTAssertEqual(input.value as? String, "aB")
+            }
+
+            typingKey("Shift").doubleTap()
+            typingKey("b").tap()
+            typingKey("c").tap()
+            let word = input.value as? String ?? ""
+            XCTAssertTrue(word.hasSuffix(enabled ? "BC" : "c"), word)
+
+            typingKey("Space").doubleTap()
+            XCTAssertEqual(input.value as? String, word + (enabled ? ". " : "  "))
+        }
+
+        companion.launchArguments = []
+        companion.launch()
     }
 
     func testStoredAPIKeyUsesOneEditableField() {
@@ -348,6 +385,17 @@ final class EvenPhraseUITests: XCTestCase {
         let key = host.keys.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
         XCTAssertTrue(key.waitForExistence(timeout: 4), host.debugDescription)
         return key
+    }
+
+    private func setTypingSwitch(_ identifier: String, enabled: Bool) {
+        let control = companion.switches[identifier]
+        for _ in 0..<5 where !control.isHittable { companion.swipeUp() }
+        XCTAssertTrue(control.isHittable, companion.debugDescription)
+        let value = enabled ? "1" : "0"
+        if control.value as? String != value {
+            control.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        }
+        XCTAssertEqual(control.value as? String, value)
     }
 
     private func typeTestLetter(into field: XCUIElement) {

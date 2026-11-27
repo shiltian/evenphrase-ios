@@ -22,6 +22,10 @@ struct VoiceSettings {
     enum Feature: String, CaseIterable {
         case livePreview = "speech-live-preview"
         case smartFormatting = "deepgram-smart-formatting"
+        case autoCapitalization = "keyboard-auto-capitalization"
+        case capsLock = "keyboard-caps-lock"
+        case periodShortcut = "keyboard-period-shortcut"
+        case characterPreview = "keyboard-character-preview"
         case keySounds = "keyboard-key-sounds"
         case keyHaptics = "keyboard-key-haptics"
         case audioLevel = "keyboard-audio-level"
@@ -29,7 +33,8 @@ struct VoiceSettings {
         var defaultValue: Bool {
             switch self {
             case .livePreview, .smartFormatting: false
-            case .keySounds, .keyHaptics, .audioLevel: true
+            case .autoCapitalization, .capsLock, .periodShortcut, .characterPreview,
+                 .keySounds, .keyHaptics, .audioLevel: true
             }
         }
     }
