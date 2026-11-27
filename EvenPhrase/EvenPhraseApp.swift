@@ -38,6 +38,15 @@ private struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink {
+                        KeyboardSetupView(provider: selection.provider)
+                    } label: {
+                        Label("Keyboard Setup", systemImage: "keyboard")
+                    }
+                    .accessibilityIdentifier("keyboard-setup")
+                }
+
                 Section("Speech recognition") {
                     Picker("Provider", selection: providerChoice) {
                         ForEach(SpeechProvider.alphabetical) { provider in
@@ -80,8 +89,6 @@ private struct SettingsView: View {
                         .accessibilityIdentifier("keyboard-key-haptics")
                     Toggle("Show Audio Level", isOn: enabled(.audioLevel))
                         .accessibilityIdentifier("keyboard-audio-level")
-                    NavigationLink("Keyboard Setup") { KeyboardSetupView() }
-                        .accessibilityIdentifier("keyboard-setup")
                 } header: {
                     Text("Keyboard")
                 } footer: {
@@ -492,9 +499,13 @@ private struct APIKeyField: UIViewRepresentable {
 }
 
 private struct KeyboardSetupView: View {
+    let provider: SpeechProvider
+
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var permission = AVAudioApplication.shared.recordPermission
+    @State private var keyStatus = "Checking…"
+    private let settings = VoiceSettings()
 
     var body: some View {
         Form {
@@ -522,6 +533,15 @@ private struct KeyboardSetupView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section(provider.title) {
+                NavigationLink {
+                    ProviderCredentialsView(provider: provider)
+                } label: {
+                    LabeledContent("API Key", value: keyStatus)
+                }
+                .accessibilityIdentifier("setup-api-key")
+            }
+
             Section("Dictate in another app") {
                 Text("Select EvenPhrase with the globe key. Tap the mic to start, then tap Stop to insert the transcript.")
             }
@@ -544,5 +564,10 @@ private struct KeyboardSetupView: View {
 
     private func refresh() {
         permission = AVAudioApplication.shared.recordPermission
+        do {
+            keyStatus = try settings.apiKey(for: provider) == nil ? "Required" : "Saved"
+        } catch {
+            keyStatus = "Unavailable"
+        }
     }
 }

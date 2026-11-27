@@ -23,7 +23,7 @@ You need Xcode with the iOS 26 SDK or later. Development uses Xcode 27.2. EvenPh
 
 1. In EvenPhrase, open **Keyboard Setup** and allow microphone access.
 2. In iOS **Settings → General → Keyboard → Keyboards**, add **EvenPhrase** and enable **Allow Full Access** for dictation.
-3. Choose a provider and model in EvenPhrase, then open **API Key** and save a key from that provider. Change speech languages and hints under **Dictation**.
+3. Choose a provider and model in EvenPhrase, then save a key in **API Key**. **Keyboard Setup** also shows the selected provider’s key status and links to its key editor. Change speech languages and hints under **Dictation**.
 4. In a supported text field in another app, switch to EvenPhrase using the globe key. Tap the mic to start and the stop square to insert the final text. The ellipsis menu lets you change speech languages or open EvenPhrase settings.
 
 ## Privacy

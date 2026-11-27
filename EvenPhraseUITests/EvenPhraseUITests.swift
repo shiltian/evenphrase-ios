@@ -247,9 +247,9 @@ final class EvenPhraseUITests: XCTestCase {
         companion.launch()
         XCTAssertTrue(companion.navigationBars["EvenPhrase"].waitForExistence(timeout: 5))
         let setup = companion.buttons["keyboard-setup"]
-        for _ in 0..<5 where !setup.isHittable { companion.swipeUp() }
         XCTAssertTrue(setup.isHittable, companion.debugDescription)
         setup.tap()
+        XCTAssertTrue(companion.buttons["setup-api-key"].exists, companion.debugDescription)
         let permission = companion.staticTexts["microphone-permission"]
         XCTAssertTrue(permission.waitForExistence(timeout: 5))
         if permission.label == "Microphone allowed" { return }
