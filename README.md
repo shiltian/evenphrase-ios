@@ -1,3 +1,5 @@
+<img src="docs/images/evenphrase-icon.png" width="96" height="96" alt="EvenPhrase app icon">
+
 # EvenPhrase
 
 EvenPhrase is a bring-your-own-key dictation keyboard for iOS. Tap the microphone to speak, then tap Stop to insert the transcript in the current text field. Dictation runs in place after setup.
