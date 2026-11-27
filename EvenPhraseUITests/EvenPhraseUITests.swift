@@ -161,7 +161,8 @@ final class EvenPhraseUITests: XCTestCase {
     XCTAssertEqual(status.label, "Add the provider’s API key in EvenPhrase")
     typeTestLetter(into: input)
 
-    openToolbarLink("Open Deepgram API Key")
+    host.buttons["keyboard-menu"].tap()
+    tapToolbarLink("Open Deepgram API Key")
     XCTAssertTrue(companion.navigationBars["Deepgram API Key"].waitForExistence(timeout: 5))
 
     saveSimulatedKey()
@@ -241,12 +242,24 @@ final class EvenPhraseUITests: XCTestCase {
 
   func testToolbarMenuOpensEvenPhrase() {
     companion.launch()
+    chooseSpeechProvider("Deepgram")
+    chooseSpeechLanguages(["yue"])
+    chooseSpeechProvider("Soniox")
     companion.terminate()
     enableKeyboard()
     _ = openHostField()
     attachScreen("Dictation toolbar")
 
-    openToolbarLink("Open EvenPhrase")
+    host.buttons["keyboard-menu"].tap()
+    XCTAssertTrue(host.buttons["Clear Saved Languages"].firstMatch.waitForExistence(timeout: 5))
+    XCTAssertFalse(host.buttons["Auto-detect"].exists)
+    tapToolbarLink("Open EvenPhrase")
+
+    // The system opens the link without the simulator test launch arguments.
+    companion.launch()
+    chooseSpeechProvider("Deepgram")
+    let languages = companion.buttons["speech-languages"]
+    XCTAssertTrue(languages.label.contains("Cantonese"), languages.debugDescription)
   }
 
   func testModelSettingsFollowSelectedModel() {
@@ -446,8 +459,7 @@ final class EvenPhraseUITests: XCTestCase {
     return input
   }
 
-  private func openToolbarLink(_ title: String) {
-    host.buttons["keyboard-menu"].tap()
+  private func tapToolbarLink(_ title: String) {
     let open = host.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title))
       .firstMatch
     XCTAssertTrue(open.waitForExistence(timeout: 5), host.debugDescription)

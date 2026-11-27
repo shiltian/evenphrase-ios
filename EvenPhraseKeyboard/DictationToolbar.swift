@@ -10,7 +10,7 @@ final class DictationToolbar {
 
   struct Languages: Equatable {
     let model: SpeechModel
-    let selected: [SpeechLanguage]
+    let preferred: [SpeechLanguage]
   }
 
   static let height: CGFloat = 50
@@ -124,18 +124,27 @@ struct DictationToolbarView: View {
 
   @ViewBuilder
   private func languageMenu(_ languages: DictationToolbar.Languages) -> some View {
+    let selected = languages.model.languageSelection(matching: languages.preferred.map(\.id))
     if languages.model.supportsAutoDetect {
-      languageButton("Auto-detect", selected: languages.selected.isEmpty) {
-        toolbar.onLanguageChange?(nil, languages.model)
+      let autoDetectSelected = languages.preferred.isEmpty
+      let usesFallback = selected.isEmpty && !autoDetectSelected
+      Section {
+        languageButton(
+          usesFallback ? "Clear Saved Languages" : "Auto-detect", selected: autoDetectSelected
+        ) {
+          toolbar.onLanguageChange?(nil, languages.model)
+        }
+      } header: {
+        if usesFallback { Text("Using Auto-detect for This Model") }
       }
     }
-    ForEach(languages.selected) { language in
+    ForEach(selected) { language in
       languageButton(language.menuTitle, selected: true) {
         toolbar.onLanguageChange?(language, languages.model)
       }
-      .disabled(languages.selected.count == 1 && !languages.model.supportsAutoDetect)
+      .disabled(selected.count == 1 && !languages.model.supportsAutoDetect)
     }
-    let available = languages.model.languages.filter { !languages.selected.contains($0) }
+    let available = languages.model.languages.filter { !selected.contains($0) }
     if !available.isEmpty {
       Menu("Add Languages", systemImage: "globe") {
         ForEach(available) { language in
@@ -155,6 +164,7 @@ struct DictationToolbarView: View {
         Text(title)
       }
     }
+    .accessibilityAddTraits(selected ? .isSelected : [])
   }
 
   private func smallControl(_ symbol: String) -> some View {

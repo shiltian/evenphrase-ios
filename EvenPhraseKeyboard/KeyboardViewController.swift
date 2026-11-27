@@ -203,7 +203,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     toolbar.status = issue?.message
     toolbar.recovery = issue?.settingsDestination
     toolbar.audioLevels.removeAll()
-    toolbar.languages = .init(model: model, selected: settings.languages(for: model))
+    toolbar.languages = .init(model: model, preferred: settings.preferredLanguages)
     if enabled, setupIssue == nil, microphone == nil { prepareMicrophone() }
   }
 
