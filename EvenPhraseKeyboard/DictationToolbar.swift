@@ -4,179 +4,185 @@ import SwiftUI
 @MainActor
 @Observable
 final class DictationToolbar {
-    enum Phase {
-        case idle, starting, listening, finishing
-    }
+  enum Phase {
+    case idle, starting, listening, finishing
+  }
 
-    struct Languages: Equatable {
-        let model: SpeechModel
-        let selected: [SpeechLanguage]
-    }
+  struct Languages: Equatable {
+    let model: SpeechModel
+    let selected: [SpeechLanguage]
+  }
 
-    static let height: CGFloat = 50
+  static let height: CGFloat = 50
 
-    var phase = Phase.idle
-    var microphoneEnabled = false
-    var status: String?
-    var preview: String?
-    var audioLevel: Float?
-    var languages: Languages?
-    var recovery: SettingsDestination?
+  var phase = Phase.idle
+  var microphoneEnabled = false
+  var status: String?
+  var preview: String?
+  var audioLevel: Float?
+  var languages: Languages?
+  var recovery: SettingsDestination?
 
-    @ObservationIgnored var onMicrophoneTap: (() -> Void)?
-    @ObservationIgnored var onCancel: (() -> Void)?
-    @ObservationIgnored var onLanguageChange: ((SpeechLanguage?, SpeechModel) -> Void)?
+  @ObservationIgnored var onMicrophoneTap: (() -> Void)?
+  @ObservationIgnored var onCancel: (() -> Void)?
+  @ObservationIgnored var onLanguageChange: ((SpeechLanguage?, SpeechModel) -> Void)?
 }
 
 struct DictationToolbarView: View {
-    let toolbar: DictationToolbar
+  let toolbar: DictationToolbar
 
-    var body: some View {
-        HStack(spacing: 10) {
-            if toolbar.phase == .idle {
-                menu
-            } else {
-                Button { toolbar.onCancel?() } label: {
-                    smallControl("xmark")
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Cancel dictation")
-                .accessibilityIdentifier("keyboard-menu")
-            }
-
-            DictationFeedbackView(toolbar: toolbar)
-
-            Button { toolbar.onMicrophoneTap?() } label: {
-                Group {
-                    if toolbar.phase == .starting {
-                        ProgressView().accessibilityHidden(true)
-                    } else {
-                        Image(systemName: toolbar.phase == .idle ? "mic.fill" : "stop.fill")
-                            .font(.system(size: toolbar.phase == .idle ? 24 : 18, weight: .semibold))
-                            .foregroundStyle(toolbar.phase == .idle ? Color.primary : Color.red)
-                    }
-                }
-                .frame(width: 56, height: 44)
-                .contentShape(.capsule)
-                .glassEffect(.regular.tint(tint).interactive(), in: .capsule)
-            }
-            .buttonStyle(.plain)
-            .disabled(!toolbar.microphoneEnabled)
-            .opacity(toolbar.microphoneEnabled ? 1 : 0.45)
-            .accessibilityLabel(microphoneLabel)
-            .accessibilityIdentifier("keyboard-microphone")
-        }
-        .padding(.horizontal, 10)
-        .frame(height: DictationToolbar.height)
-    }
-
-    private var tint: Color {
-        switch toolbar.phase {
-        case .idle, .starting: .indigo.opacity(0.14)
-        case .listening, .finishing: .red.opacity(0.12)
-        }
-    }
-
-    private var microphoneLabel: String {
-        switch toolbar.phase {
-        case .idle: "Dictate"
-        case .starting: "Cancel microphone startup"
-        case .listening: "Stop dictation"
-        case .finishing: "Transcribing"
-        }
-    }
-
-    private var menu: some View {
-        Menu {
-            if let recovery = toolbar.recovery {
-                Link(destination: recovery.url) {
-                    Label(recovery.actionTitle, systemImage: "arrow.up.right.square")
-                }
-            }
-            Link(destination: SettingsDestination.homeURL) {
-                Label("Open EvenPhrase", systemImage: "arrow.up.right.square")
-            }
-            if let languages = toolbar.languages {
-                Divider()
-                languageMenu(languages)
-            }
+  var body: some View {
+    HStack(spacing: 10) {
+      if toolbar.phase == .idle {
+        menu
+      } else {
+        Button {
+          toolbar.onCancel?()
         } label: {
-            smallControl("ellipsis")
+          smallControl("xmark")
         }
-        .accessibilityLabel("Dictation Settings")
+        .buttonStyle(.plain)
+        .accessibilityLabel("Cancel dictation")
         .accessibilityIdentifier("keyboard-menu")
-    }
+      }
 
-    @ViewBuilder
-    private func languageMenu(_ languages: DictationToolbar.Languages) -> some View {
-        if languages.model.supportsAutoDetect {
-            languageButton("Auto-detect", selected: languages.selected.isEmpty) {
-                toolbar.onLanguageChange?(nil, languages.model)
-            }
-        }
-        ForEach(languages.selected) { language in
-            languageButton(language.menuTitle, selected: true) {
-                toolbar.onLanguageChange?(language, languages.model)
-            }
-            .disabled(languages.selected.count == 1 && !languages.model.supportsAutoDetect)
-        }
-        let available = languages.model.languages.filter { !languages.selected.contains($0) }
-        if !available.isEmpty {
-            Menu("Add Languages", systemImage: "globe") {
-                ForEach(available) { language in
-                    Button(language.menuTitle) { toolbar.onLanguageChange?(language, languages.model) }
-                }
-            }
-        }
-    }
+      DictationFeedbackView(toolbar: toolbar)
 
-    private func languageButton(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            if selected {
-                Label(title, systemImage: "checkmark")
-            } else {
-                Text(title)
-            }
+      Button {
+        toolbar.onMicrophoneTap?()
+      } label: {
+        Group {
+          if toolbar.phase == .starting {
+            ProgressView().accessibilityHidden(true)
+          } else {
+            Image(systemName: toolbar.phase == .idle ? "mic.fill" : "stop.fill")
+              .font(.system(size: toolbar.phase == .idle ? 24 : 18, weight: .semibold))
+              .foregroundStyle(toolbar.phase == .idle ? Color.primary : Color.red)
+          }
         }
+        .frame(width: 56, height: 44)
+        .contentShape(.capsule)
+        .glassEffect(.regular.tint(tint).interactive(), in: .capsule)
+      }
+      .buttonStyle(.plain)
+      .disabled(!toolbar.microphoneEnabled)
+      .opacity(toolbar.microphoneEnabled ? 1 : 0.45)
+      .accessibilityLabel(microphoneLabel)
+      .accessibilityIdentifier("keyboard-microphone")
     }
+    .padding(.horizontal, 10)
+    .frame(height: DictationToolbar.height)
+  }
 
-    private func smallControl(_ symbol: String) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 18, weight: .semibold))
-            .foregroundStyle(.primary)
-            .frame(width: 44, height: 44)
-            .contentShape(.circle)
-            .glassEffect(.regular.interactive(), in: .circle)
+  private var tint: Color {
+    switch toolbar.phase {
+    case .idle, .starting: .indigo.opacity(0.14)
+    case .listening, .finishing: .red.opacity(0.12)
     }
+  }
+
+  private var microphoneLabel: String {
+    switch toolbar.phase {
+    case .idle: "Dictate"
+    case .starting: "Cancel microphone startup"
+    case .listening: "Stop dictation"
+    case .finishing: "Transcribing"
+    }
+  }
+
+  private var menu: some View {
+    Menu {
+      if let recovery = toolbar.recovery {
+        Link(destination: recovery.url) {
+          Label(recovery.actionTitle, systemImage: "arrow.up.right.square")
+        }
+      }
+      Link(destination: SettingsDestination.homeURL) {
+        Label("Open EvenPhrase", systemImage: "arrow.up.right.square")
+      }
+      if let languages = toolbar.languages {
+        Divider()
+        languageMenu(languages)
+      }
+    } label: {
+      smallControl("ellipsis")
+    }
+    .accessibilityLabel("Dictation Settings")
+    .accessibilityIdentifier("keyboard-menu")
+  }
+
+  @ViewBuilder
+  private func languageMenu(_ languages: DictationToolbar.Languages) -> some View {
+    if languages.model.supportsAutoDetect {
+      languageButton("Auto-detect", selected: languages.selected.isEmpty) {
+        toolbar.onLanguageChange?(nil, languages.model)
+      }
+    }
+    ForEach(languages.selected) { language in
+      languageButton(language.menuTitle, selected: true) {
+        toolbar.onLanguageChange?(language, languages.model)
+      }
+      .disabled(languages.selected.count == 1 && !languages.model.supportsAutoDetect)
+    }
+    let available = languages.model.languages.filter { !languages.selected.contains($0) }
+    if !available.isEmpty {
+      Menu("Add Languages", systemImage: "globe") {
+        ForEach(available) { language in
+          Button(language.menuTitle) { toolbar.onLanguageChange?(language, languages.model) }
+        }
+      }
+    }
+  }
+
+  private func languageButton(_ title: String, selected: Bool, action: @escaping () -> Void)
+    -> some View
+  {
+    Button(action: action) {
+      if selected {
+        Label(title, systemImage: "checkmark")
+      } else {
+        Text(title)
+      }
+    }
+  }
+
+  private func smallControl(_ symbol: String) -> some View {
+    Image(systemName: symbol)
+      .font(.system(size: 18, weight: .semibold))
+      .foregroundStyle(.primary)
+      .frame(width: 44, height: 44)
+      .contentShape(.circle)
+      .glassEffect(.regular.interactive(), in: .circle)
+  }
 }
 
 private struct DictationFeedbackView: View {
-    let toolbar: DictationToolbar
+  let toolbar: DictationToolbar
 
-    var body: some View {
-        VStack(spacing: 3) {
-            if let status = toolbar.status {
-                Text(status)
-                    .font(.subheadline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .accessibilityIdentifier("dictation-status")
-            }
-            if let preview = toolbar.preview, !preview.isEmpty {
-                Text(preview)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                    .accessibilityIdentifier("dictation-preview")
-            }
-            if let level = toolbar.audioLevel {
-                ProgressView(value: level)
-                    .tint(.indigo)
-                    .frame(maxWidth: 148)
-                    .accessibilityHidden(true)
-            }
-        }
-        .frame(maxWidth: .infinity)
+  var body: some View {
+    VStack(spacing: 3) {
+      if let status = toolbar.status {
+        Text(status)
+          .font(.subheadline)
+          .lineLimit(1)
+          .minimumScaleFactor(0.75)
+          .accessibilityIdentifier("dictation-status")
+      }
+      if let preview = toolbar.preview, !preview.isEmpty {
+        Text(preview)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .lineLimit(1)
+          .truncationMode(.head)
+          .accessibilityIdentifier("dictation-preview")
+      }
+      if let level = toolbar.audioLevel {
+        ProgressView(value: level)
+          .tint(.indigo)
+          .frame(maxWidth: 148)
+          .accessibilityHidden(true)
+      }
     }
+    .frame(maxWidth: .infinity)
+  }
 }
