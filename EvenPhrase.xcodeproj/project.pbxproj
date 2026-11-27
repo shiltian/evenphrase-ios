@@ -28,6 +28,8 @@
 		A10000000000000000000013 /* OpenAIStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* OpenAIStream.swift */; };
 		A10000000000000000000014 /* SimulatedSpeechSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* SimulatedSpeechSocket.swift */; };
 		A10000000000000000000015 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* AppIcon.icon */; };
+		A10000000000000000000016 /* DictationInsertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* DictationInsertion.swift */; };
+		A10000000000000000000017 /* DictationInsertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* DictationInsertion.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -93,6 +95,7 @@
 		A20000000000000000000016 /* SimulatedSpeechSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedSpeechSocket.swift; sourceTree = "<group>"; };
 		A20000000000000000000017 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20000000000000000000018 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		A20000000000000000000019 /* DictationInsertion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationInsertion.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -133,6 +136,7 @@
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000002 /* KeyboardViewController.swift */,
+				A20000000000000000000019 /* DictationInsertion.swift */,
 				A2000000000000000000000D /* DictationToolbar.swift */,
 				A20000000000000000000013 /* LiveSpeechStream.swift */,
 				A2000000000000000000000E /* DeepgramStream.swift */,
@@ -333,6 +337,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000002 /* KeyboardViewController.swift in Sources */,
+				A10000000000000000000016 /* DictationInsertion.swift in Sources */,
 				A10000000000000000000003 /* WebMicrophone.swift in Sources */,
 				A10000000000000000000009 /* VoiceSettings.swift in Sources */,
 				A1000000000000000000000F /* SpeechCatalog.swift in Sources */,
@@ -350,6 +355,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000006 /* EvenPhraseUITests.swift in Sources */,
+				A10000000000000000000017 /* DictationInsertion.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

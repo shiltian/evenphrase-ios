@@ -287,11 +287,13 @@ final class KeyboardViewController: KeyboardInputViewController {
                 endDictation("No speech recognized")
                 return
             }
-            let needsSpace = (textDocumentProxy.keyboardType ?? .default) == .default
-                && active.target.before?.last.map { $0.isASCII && ($0.isLetter || $0.isNumber || ".!?,:;".contains($0)) } == true
-                && text.first.map { $0.isASCII && ($0.isLetter || $0.isNumber) } == true
+            let insertion = (textDocumentProxy.keyboardType ?? .default) == .default
+                ? DictationInsertion.text(
+                    text, before: active.target.before, after: active.target.after, selection: active.target.selection
+                )
+                : text
             endDictation()
-            textDocumentProxy.insertText(needsSpace ? " " + text : text)
+            textDocumentProxy.insertText(insertion)
         case .failed(let message):
             endDictation(message)
         }
