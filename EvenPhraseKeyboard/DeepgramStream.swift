@@ -100,6 +100,6 @@ struct DeepgramStream: SpeechSocketSession {
   }
 
   private func transcript(from segments: [Double: String]) -> String {
-    segments.keys.sorted().compactMap { segments[$0] }.joined(separator: " ")
+    DictationText.joiningSegments(segments.keys.sorted().compactMap { segments[$0] })
   }
 }

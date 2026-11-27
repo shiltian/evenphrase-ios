@@ -388,7 +388,7 @@ final class KeyboardViewController: KeyboardInputViewController {
       }
       let insertion =
         (textDocumentProxy.keyboardType ?? .default) == .default
-        ? DictationInsertion.text(
+        ? DictationText.forInsertion(
           text, before: active.target.before, after: active.target.after,
           selection: active.target.selection
         )

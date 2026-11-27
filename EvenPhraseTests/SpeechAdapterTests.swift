@@ -52,6 +52,28 @@ final class SpeechAdapterTests: XCTestCase {
     XCTAssertFalse(formattedQuery.contains { $0.name == "numerals" })
   }
 
+  func testDeepgramPreviewAndFinalTranscriptPreserveLanguageSpacing() throws {
+    let model = SpeechSelection(provider: .deepgram).model
+    try settings.setEnabled(true, for: .livePreview)
+    var session = try makeSession(for: model, sampleRate: 48_000)
+
+    func result(_ text: String, at start: Int, final: Bool = true) -> String {
+      #"{"type":"Results","start":\#(start),"is_final":\#(final),"channel":{"alternatives":[{"transcript":"\#(text)"}]}}"#
+    }
+
+    XCTAssertEqual(session.receive(result("我今天", at: 0)), .preview("我今天"))
+    XCTAssertEqual(
+      session.receive(result("去了", at: 1, final: false)), .preview("我今天去了"))
+    XCTAssertEqual(
+      session.receive(result("去了图书馆，", at: 1)), .preview("我今天去了图书馆，"))
+    XCTAssertEqual(
+      session.receive(result("然后读书", at: 2)), .preview("我今天去了图书馆，然后读书"))
+    _ = session.receive(result("then took", at: 3))
+    _ = session.receive(result("notes.", at: 4))
+    XCTAssertEqual(
+      session.receive(#"{"type":"Metadata"}"#), .transcript("我今天去了图书馆，然后读书 then took notes."))
+  }
+
   func testSonioxConfigurationUsesSavedHintsAndContext() throws {
     let model = SpeechSelection(provider: .soniox).model
     try settings.setLanguages(["en", "zh", "yue"])

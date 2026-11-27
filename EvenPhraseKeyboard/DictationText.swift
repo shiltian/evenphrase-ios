@@ -1,9 +1,9 @@
 import Foundation
 
-enum DictationInsertion {
-  static func text(_ transcript: String, before: String?, after: String?, selection: String?)
-    -> String
-  {
+enum DictationText {
+  static func forInsertion(
+    _ transcript: String, before: String?, after: String?, selection: String?
+  ) -> String {
     guard selection?.isEmpty != false, let first = transcript.first, let last = transcript.last
     else {
       return transcript
@@ -19,14 +19,31 @@ enum DictationInsertion {
     return prefix + transcript + suffix
   }
 
+  static func joiningSegments(_ segments: [String]) -> String {
+    var text = ""
+    for segment in segments {
+      guard let first = segment.first else { continue }
+      if let last = text.last, !(isUnspaced(last) && isUnspaced(first)) {
+        text.append(" ")
+      }
+      text += segment
+    }
+    return text
+  }
+
   private static let unspacedScripts = try! NSRegularExpression(
     pattern: #"[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]"#
   )
 
   private static func isSpacedWord(_ character: Character?) -> Bool {
     guard let character, character.isLetter || character.isNumber else { return false }
+    return !isUnspaced(character)
+  }
+
+  private static func isUnspaced(_ character: Character) -> Bool {
+    if "、。！？：；（）《》〈〉「」『』【】，".contains(character) { return true }
     let text = String(character)
-    return unspacedScripts.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) == nil
+    return unspacedScripts.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
   }
 
   private static func needsSpace(after left: Character?, before right: Character?) -> Bool {
