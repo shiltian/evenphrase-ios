@@ -86,6 +86,7 @@ final class EvenPhraseUITests: XCTestCase {
         companion.buttons["speech-credentials"].tap()
         let removeKey = companion.buttons["Remove API Key"]
         if removeKey.exists { removeKey.tap() }
+        companion.terminate()
         enableKeyboard(fullAccess: false)
 
         let mic = host.buttons["keyboard-microphone"]
@@ -308,7 +309,7 @@ final class EvenPhraseUITests: XCTestCase {
         let option = companion.buttons[title].firstMatch
         XCTAssertTrue(option.waitForExistence(timeout: 4), companion.debugDescription)
         XCTAssertFalse(companion.buttons["Select Model"].exists)
-        companion.navigationBars["EvenPhrase"].tap()
+        option.tap()
     }
 
     private func chooseSpeechLanguages(_ ids: [String]) {
