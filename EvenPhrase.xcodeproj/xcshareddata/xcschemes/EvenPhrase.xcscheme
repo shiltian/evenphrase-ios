@@ -46,6 +46,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "A50000000000000000000006"
+               BuildableName = "EvenPhraseTests.xctest"
+               BlueprintName = "EvenPhraseTests"
+               ReferencedContainer = "container:EvenPhrase.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "A50000000000000000000003"
                BuildableName = "EvenPhraseUITests.xctest"
                BlueprintName = "EvenPhraseUITests"

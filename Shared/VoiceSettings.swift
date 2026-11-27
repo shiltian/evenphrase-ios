@@ -3,7 +3,11 @@ import Security
 
 struct VoiceSettings {
   static let group = "group.me.tianshilei.evenphrase"
-  private let defaults = UserDefaults(suiteName: Self.group)
+  private let defaults: UserDefaults?
+
+  init(defaults: UserDefaults? = UserDefaults(suiteName: VoiceSettings.group)) {
+    self.defaults = defaults
+  }
 
   enum StorageError: LocalizedError {
     case invalidKey

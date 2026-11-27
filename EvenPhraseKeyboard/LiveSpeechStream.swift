@@ -1,6 +1,6 @@
 import Foundation
 
-enum SpeechStreamEvent {
+enum SpeechStreamEvent: Equatable {
   case sendingAudio
   case preview(String)
   case transcript(String)
@@ -25,26 +25,32 @@ enum SpeechStreamFactory {
     simulate: Bool,
     receive: @escaping (SpeechStreamEvent) -> Void
   ) throws -> any LiveSpeechStream {
-    let session: any SpeechSocketSession
+    let session = try makeSession(
+      model: model, apiKey: apiKey, options: options, sampleRate: sampleRate)
+    return WebSocketSpeechStream(
+      session: session, sampleRate: sampleRate, simulate: simulate, receive: receive)
+  }
+
+  static func makeSession(
+    model: SpeechModel, apiKey: String, options: DictationOptions, sampleRate: Int
+  ) throws -> any SpeechSocketSession {
     switch options.modelOptions {
     case .nova3(let formatting):
-      session = DeepgramStream(
+      DeepgramStream(
         modelID: model.id, apiKey: apiKey, options: options, sampleRate: sampleRate,
         formatting: formatting
       )
     case .sonioxV6(let strictLanguageHints):
-      session = try SonioxStream(
+      try SonioxStream(
         modelID: model.id, apiKey: apiKey, options: options, sampleRate: sampleRate,
         strictLanguageHints: strictLanguageHints
       )
     case .gptLiveTranscribe(let delay, let noiseReduction, let strength):
-      session = try OpenAIStream(
+      try OpenAIStream(
         modelID: model.id, apiKey: apiKey, options: options, sampleRate: sampleRate,
         delay: delay, noiseReduction: noiseReduction, noiseReductionStrength: strength
       )
     }
-    return WebSocketSpeechStream(
-      session: session, sampleRate: sampleRate, simulate: simulate, receive: receive)
   }
 }
 

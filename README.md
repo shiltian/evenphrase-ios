@@ -39,9 +39,10 @@ EvenPhrase sends audio and configured speech hints directly to the provider you 
 | [EvenPhrase](EvenPhrase) | SwiftUI setup and settings app |
 | [EvenPhraseKeyboard](EvenPhraseKeyboard) | Keyboard, microphone capture, and speech adapters |
 | [Shared](Shared) | Model catalog, settings, and Keychain storage |
+| [EvenPhraseTests](EvenPhraseTests) | Unit tests for speech requests and transcript handling |
 | [EvenPhraseUITests](EvenPhraseUITests) | Integration tests with a separate test host |
 
-Run **Product → Test** on an iOS simulator. Tests exercise typing, capture, preview, insertion, cancellation, and menu navigation with simulated provider responses. Live dictation requires a provider API key.
+Run **Product → Test** on an iOS simulator. Unit tests check the requests built from saved settings. Integration tests exercise typing, capture, preview, insertion, cancellation, and menu navigation with simulated provider responses. Live dictation requires a provider API key.
 
 ## License
 
