@@ -21,7 +21,7 @@ final class SpeechAdapterTests: XCTestCase {
     try settings.setEnabled(true, for: .numerals, model: model)
     try settings.setEnabled(true, for: .profanityFilter, model: model)
 
-    let session = try makeSession(for: model, sampleRate: 48_000)
+    var session = try makeSession(for: model, sampleRate: 48_000)
     let components = try XCTUnwrap(
       URLComponents(url: XCTUnwrap(session.request.url), resolvingAgainstBaseURL: false))
     let query = Dictionary(grouping: components.queryItems ?? [], by: \.name)
@@ -39,7 +39,7 @@ final class SpeechAdapterTests: XCTestCase {
         "language_hint": ["en", "zh-HK"], "keyterm": ["EvenPhrase", "C++"],
       ])
     XCTAssertTrue(components.percentEncodedQuery?.contains("keyterm=C%2B%2B") == true)
-    XCTAssertEqual(try json(session.finishMessage)["type"] as? String, "CloseStream")
+    XCTAssertEqual(try json(session.finishMessage())["type"] as? String, "CloseStream")
 
     try settings.setEnabled(true, for: .smartFormatting, model: model)
     try settings.setEnabled(false, for: .automaticPunctuation, model: model)
@@ -74,6 +74,96 @@ final class SpeechAdapterTests: XCTestCase {
       session.receive(#"{"type":"Metadata"}"#), .transcript("我今天去了图书馆，然后读书 then took notes."))
   }
 
+  func testElevenLabsRequestUsesSavedRecognitionSettings() throws {
+    let model = SpeechSelection(provider: .elevenLabs).model
+    try settings.setLanguages(["en", "es", "zh", "sq"])
+    try settings.saveVocabulary(enabled: true, text: "EvenPhrase\nC++")
+    try settings.saveRecognitionContext(#"A talk on «C++» called "Templates""#, for: model)
+
+    XCTAssertEqual(model.preferredSampleRate, 16_000)
+    var session = try makeSession(for: model, sampleRate: 16_000)
+    let components = try XCTUnwrap(
+      URLComponents(url: XCTUnwrap(session.request.url), resolvingAgainstBaseURL: false))
+    let query = Dictionary(grouping: components.queryItems ?? [], by: \.name)
+      .mapValues { Set($0.compactMap(\.value)) }
+    XCTAssertEqual(components.host, "api.elevenlabs.io")
+    XCTAssertEqual(components.path, "/v1/speech-to-text/realtime")
+    XCTAssertEqual(session.request.value(forHTTPHeaderField: "xi-api-key"), "fixture")
+    XCTAssertEqual(
+      query,
+      [
+        "model_id": ["scribe_v3_live"], "audio_format": ["pcm_16000"],
+        "commit_strategy": ["manual"],
+        "multilang_mode": ["true"], "language_code": ["en"], "secondary_languages": ["es", "zh"],
+        "keyterms": ["EvenPhrase", "C++"],
+      ])
+    XCTAssertTrue(components.percentEncodedQuery?.contains("keyterms=C%2B%2B") == true)
+    XCTAssertNil(session.configuration)
+    XCTAssertFalse(session.isReady)
+    XCTAssertNil(session.receive(#"{"message_type":"session_started"}"#))
+    XCTAssertTrue(session.isReady)
+
+    let pcm = Data([1, 2, 3, 4])
+    let audio = try json(session.audioMessage(pcm))
+    XCTAssertEqual(audio["message_type"] as? String, "input_audio_chunk")
+    XCTAssertEqual(audio["sample_rate"] as? Int, 16_000)
+    XCTAssertEqual(audio["audio_base_64"] as? String, pcm.base64EncodedString())
+    XCTAssertEqual(audio["commit"] as? Bool, false)
+    XCTAssertEqual(audio["previous_text"] as? String, #"A talk on «C++» called "Templates""#)
+    XCTAssertNil(try json(session.audioMessage(pcm))["previous_text"])
+  }
+
+  func testElevenLabsCommitsLongDictationBeforeFinalizingTheLastSegment() throws {
+    let model = SpeechSelection(provider: .elevenLabs).model
+    try settings.setEnabled(true, for: .livePreview)
+    var session = try makeSession(for: model, sampleRate: 16_000)
+    _ = session.receive(#"{"message_type":"session_started"}"#)
+    let secondOfAudio = Data(repeating: 1, count: 32_000)
+    for _ in 0..<23 { _ = try session.audioMessage(secondOfAudio) }
+    XCTAssertTrue(session.isReady)
+    let periodicCommit = try json(session.audioMessage(secondOfAudio))
+    XCTAssertEqual(periodicCommit["commit"] as? Bool, true)
+    XCTAssertFalse(session.isReady)
+    XCTAssertEqual(
+      session.receive(#"{"message_type":"committed_transcript","text":"先说中文，"}"#),
+      .preview("先说中文，"))
+    XCTAssertTrue(session.isReady)
+
+    let shortTail = Data(repeating: 1, count: 3_200)
+    _ = try session.audioMessage(shortTail)
+    XCTAssertEqual(
+      session.receive(#"{"message_type":"partial_transcript","text":"再用 español"}"#),
+      .preview("先说中文，再用 español"))
+    let finish = try json(session.finishMessage())
+    XCTAssertEqual(finish["commit"] as? Bool, true)
+    let padding = try XCTUnwrap(Data(base64Encoded: XCTUnwrap(finish["audio_base_64"] as? String)))
+    XCTAssertEqual(padding, Data(count: 12_800))
+    XCTAssertFalse(session.isReady)
+    XCTAssertEqual(
+      session.receive(#"{"message_type":"committed_transcript","text":"再用 español."}"#),
+      .transcript("先说中文，再用 español."))
+  }
+
+  func testElevenLabsAutoDetectAndEmptyFinalResult() throws {
+    let model = SpeechSelection(provider: .elevenLabs).model
+    try settings.setLanguages(["sq"])
+    try settings.setEnabled(false, for: .livePreview)
+    var session = try makeSession(for: model, sampleRate: 48_000)
+    let url = try XCTUnwrap(session.request.url)
+    let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    XCTAssertTrue(query.contains(URLQueryItem(name: "audio_format", value: "pcm_48000")))
+    XCTAssertTrue(query.contains(URLQueryItem(name: "multilang_mode", value: "true")))
+    XCTAssertFalse(query.contains { ["language_code", "secondary_languages"].contains($0.name) })
+    XCTAssertThrowsError(try makeSession(for: model, sampleRate: 96_000))
+
+    _ = session.receive(#"{"message_type":"session_started"}"#)
+    _ = try session.audioMessage(Data(count: 48_000))
+    XCTAssertNil(session.receive(#"{"message_type":"partial_transcript","text":"Interim"}"#))
+    XCTAssertEqual(try json(session.finishMessage())["audio_base_64"] as? String, "")
+    XCTAssertEqual(
+      session.receive(#"{"message_type":"committed_transcript","text":""}"#), .transcript(""))
+  }
+
   func testSonioxConfigurationUsesSavedHintsAndContext() throws {
     let model = SpeechSelection(provider: .soniox).model
     try settings.setLanguages(["en", "zh", "yue"])
@@ -81,7 +171,7 @@ final class SpeechAdapterTests: XCTestCase {
     try settings.saveRecognitionContext("Software development", for: model)
     try settings.setEnabled(true, for: .strictLanguageHints, model: model)
 
-    let session = try makeSession(for: model, sampleRate: 48_000)
+    var session = try makeSession(for: model, sampleRate: 48_000)
     let configuration = try json(session.configuration)
     let context = try XCTUnwrap(configuration["context"] as? [String: Any])
     XCTAssertEqual(
@@ -96,7 +186,7 @@ final class SpeechAdapterTests: XCTestCase {
     XCTAssertEqual(configuration["language_hints_strict"] as? Bool, true)
     XCTAssertEqual(context["terms"] as? [String], ["EvenPhrase", "C++"])
     XCTAssertEqual(context["text"] as? String, "Software development")
-    guard case .string("") = session.finishMessage else {
+    guard case .string("") = try session.finishMessage() else {
       return XCTFail("Soniox ends a session with an empty text message")
     }
 
@@ -117,7 +207,7 @@ final class SpeechAdapterTests: XCTestCase {
     try settings.setOpenAINoiseReduction(.nearField, for: model)
     try settings.setOpenAINoiseReductionStrength(0.6, for: model)
 
-    let session = try makeSession(for: model, sampleRate: 24_000)
+    var session = try makeSession(for: model, sampleRate: 24_000)
     let configuration = try json(session.configuration)
     let transcriptionSession = try XCTUnwrap(configuration["session"] as? [String: Any])
     let audio = try XCTUnwrap(transcriptionSession["audio"] as? [String: Any])
@@ -140,7 +230,8 @@ final class SpeechAdapterTests: XCTestCase {
     XCTAssertEqual(transcription["delay"] as? String, "low")
     XCTAssertEqual(noiseReduction["type"] as? String, "near_field")
     XCTAssertEqual(noiseReduction["strength"] as? Double, 0.6)
-    XCTAssertEqual(try json(session.finishMessage)["type"] as? String, "input_audio_buffer.commit")
+    XCTAssertEqual(
+      try json(session.finishMessage())["type"] as? String, "input_audio_buffer.commit")
   }
 
   func testSonioxFinalTranscriptionExcludesInterimTokens() throws {

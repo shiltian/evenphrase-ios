@@ -1,6 +1,6 @@
 # EvenPhrase Privacy Policy
 
-Effective November 27, 2026
+Effective November 28, 2026
 
 This policy covers the EvenPhrase iOS app and keyboard extension, developed by Shilei Tian. EvenPhrase uses an API key from your account with the speech provider you choose. You manage that account and pay the provider directly.
 
@@ -19,6 +19,7 @@ When you save an API key, EvenPhrase asks you to authorize sending dictation dat
 EvenPhrase has no account server or dictation gateway. The developer receives no audio, transcripts, or API keys from these requests. The provider processes the request under its API terms and published privacy and security commitments. Its data retention and model-training practices depend on the service and your account settings.
 
 - **Deepgram** documents that its default API settings can retain audio and transcripts for model improvement. Deepgram offers opt-out controls. [Deepgram API data practices](https://developers.deepgram.com/trust-security/your-data)
+- **ElevenLabs** documents that it retains API data by default to improve services, troubleshoot, and maintain security. [ElevenLabs API data retention](https://elevenlabs.io/docs/eleven-api/resources/zero-retention-mode)
 - **Soniox** says its streaming API processes audio and transcripts without storing them after the request. Soniox can retain usage and diagnostic metadata for operations and billing. [Soniox security and privacy](https://docs.soniox.com/security-and-privacy)
 - **OpenAI** says it uses API content for training only if you opt in. Its Realtime API can retain abuse-monitoring logs under the data controls that apply to your account. [OpenAI API data controls](https://developers.openai.com/api/docs/guides/your-data)
 

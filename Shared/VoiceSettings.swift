@@ -230,6 +230,8 @@ struct VoiceSettings {
           numerals: isEnabled(.numerals, for: model),
           profanityFilter: isEnabled(.profanityFilter, for: model)
         ))
+    case .scribeV3Live:
+      .scribeV3Live
     case .sonioxV6:
       .sonioxV6(strictLanguageHints: isEnabled(.strictLanguageHints, for: model))
     case .gptLiveTranscribe:

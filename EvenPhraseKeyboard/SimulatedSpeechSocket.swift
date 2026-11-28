@@ -13,14 +13,21 @@
     init(provider: SpeechProvider, request: URLRequest) {
       self.provider = provider
       let authorization = request.value(forHTTPHeaderField: "Authorization")
+      let query = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?
+        .queryItems
       switch provider {
       case .deepgram:
-        let query = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?
-          .queryItems
         validRequest =
           request.url?.host == "api.deepgram.com"
           && query?.contains(URLQueryItem(name: "model", value: "nova-3")) == true
           && authorization?.hasPrefix("Token ") == true
+      case .elevenLabs:
+        validRequest =
+          request.url?.host == "api.elevenlabs.io"
+          && request.url?.path == "/v1/speech-to-text/realtime"
+          && query?.contains(URLQueryItem(name: "model_id", value: "scribe_v3_live")) == true
+          && query?.contains(URLQueryItem(name: "commit_strategy", value: "manual")) == true
+          && request.value(forHTTPHeaderField: "xi-api-key")?.isEmpty == false
       case .soniox:
         validRequest =
           request.url?.host == "stt-rt.soniox.com" && authorization?.hasPrefix("Bearer ") == true
@@ -31,13 +38,19 @@
       }
     }
 
-    func resume() {}
+    func resume() {
+      if provider == .elevenLabs, validRequest {
+        reply(#"{"message_type":"session_started"}"#)
+      }
+    }
 
     func send(_ message: SpeechMessage) async throws {
       guard validRequest else { throw URLError(.badURL) }
       switch (provider, message) {
       case (.deepgram, .data(let pcm)):
         recordAudio(pcm)
+      case (.elevenLabs, .string(let text)):
+        try handleElevenLabs(object(text))
       case (.soniox, .data(let pcm)) where configured:
         recordAudio(pcm)
       case (.deepgram, .string(#"{"type":"CloseStream"}"#)):
@@ -74,6 +87,20 @@
         try handleOpenAI(object(text))
       default:
         throw URLError(.cannotParseResponse)
+      }
+    }
+
+    private func handleElevenLabs(_ message: [String: Any]) throws {
+      guard message["message_type"] as? String == "input_audio_chunk",
+        message["sample_rate"] as? Int == 16_000,
+        let data = message["audio_base_64"] as? String, let pcm = Data(base64Encoded: data),
+        let commit = message["commit"] as? Bool
+      else { throw URLError(.cannotParseResponse) }
+      recordAudio(pcm)
+      if commit {
+        let transcript = hasSignal ? "Hello from the keyboard." : ""
+        reply(#"{"message_type":"committed_transcript","text":"\#(transcript)"}"#)
+        hasSignal = false
       }
     }
 
@@ -117,6 +144,8 @@
         reply(
           #"{"type":"Results","start":0,"is_final":false,"channel":{"alternatives":[{"transcript":"Hello from"}]}}"#
         )
+      case .elevenLabs:
+        reply(#"{"message_type":"partial_transcript","text":"Hello from"}"#)
       case .soniox:
         reply(
           #"{"tokens":[{"text":"Hello","is_final":true},{"text":" from","is_final":true},{"text":" a keyboard","is_final":false}]}"#

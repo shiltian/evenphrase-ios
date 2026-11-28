@@ -184,6 +184,22 @@
         }
       }
     },
+    "Accept the Scribe terms in your ElevenLabs dashboard." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acepta las condiciones de Scribe en el panel de ElevenLabs."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 ElevenLabs 控制台接受 Scribe 的服务条款。"
+          }
+        }
+      }
+    },
     "Add Languages" : {
       "localizations" : {
         "es" : {
@@ -757,6 +773,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "听写设置"
+          }
+        }
+      }
+    },
+    "ElevenLabs charges extra when vocabulary hints are used." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ElevenLabs cobra un recargo por usar sugerencias de vocabulario."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用词汇提示时，ElevenLabs 会收取额外费用。"
           }
         }
       }

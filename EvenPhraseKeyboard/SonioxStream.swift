@@ -25,7 +25,7 @@ struct SonioxStream: SpeechSocketSession {
   let provider = SpeechProvider.soniox
   let request: URLRequest
   let configuration: SpeechMessage?
-  let finishMessage: SpeechMessage = .string("")
+  func finishMessage() -> SpeechMessage { .string("") }
   private let livePreview: Bool
   private let decoder = JSONDecoder()
   private var finalText = ""

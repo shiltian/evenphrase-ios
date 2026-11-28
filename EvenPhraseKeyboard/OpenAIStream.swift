@@ -29,7 +29,7 @@ struct OpenAIStream: SpeechSocketSession {
   let provider = SpeechProvider.openAI
   let request: URLRequest
   let configuration: SpeechMessage?
-  let finishMessage: SpeechMessage = .string(#"{"type":"input_audio_buffer.commit"}"#)
+  func finishMessage() -> SpeechMessage { .string(#"{"type":"input_audio_buffer.commit"}"#) }
   // Realtime commits require at least 100 ms of mono PCM16.
   let minimumAudioBytes = 4_800
   private(set) var isReady = false

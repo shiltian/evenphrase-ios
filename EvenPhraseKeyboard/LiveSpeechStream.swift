@@ -40,6 +40,9 @@ enum SpeechStreamFactory {
         modelID: model.id, apiKey: apiKey, options: options, sampleRate: sampleRate,
         formatting: formatting
       )
+    case .scribeV3Live:
+      try ElevenLabsStream(
+        modelID: model.id, apiKey: apiKey, options: options, sampleRate: sampleRate)
     case .sonioxV6(let strictLanguageHints):
       try SonioxStream(
         modelID: model.id, apiKey: apiKey, options: options, sampleRate: sampleRate,
@@ -61,11 +64,12 @@ protocol SpeechSocketSession {
   var provider: SpeechProvider { get }
   var request: URLRequest { get }
   var configuration: SpeechMessage? { get }
+  // Audio and the final message wait until the provider can accept them.
   var isReady: Bool { get }
   var minimumAudioBytes: Int { get }
-  var finishMessage: SpeechMessage { get }
 
-  func audioMessage(_ pcm: Data) -> SpeechMessage
+  mutating func audioMessage(_ pcm: Data) throws -> SpeechMessage
+  mutating func finishMessage() throws -> SpeechMessage
   mutating func receive(_ message: String) -> SpeechStreamEvent?
 }
 
@@ -195,8 +199,7 @@ private final class WebSocketSpeechStream: LiveSpeechStream {
         pendingConfiguration = nil
         try await socket.send(configuration)
       }
-      guard session.isReady else { return }
-      while state != .closed, !pendingAudio.isEmpty {
+      while state != .closed, session.isReady, !pendingAudio.isEmpty {
         let audio = pendingAudio.removeFirst()
         try await socket.send(session.audioMessage(audio))
         guard state != .closed else { return }
@@ -205,13 +208,13 @@ private final class WebSocketSpeechStream: LiveSpeechStream {
         sentBytes += audio.count
         if isFirstPacket { receiveEvent(.sendingAudio) }
       }
-      if state == .draining {
+      if state == .draining, session.isReady {
         guard sentBytes >= session.minimumAudioBytes else {
           complete(.transcript(""))
           return
         }
         state = .waitingForFinal
-        try await socket.send(session.finishMessage)
+        try await socket.send(session.finishMessage())
       }
     } catch {
       connectionFailed()

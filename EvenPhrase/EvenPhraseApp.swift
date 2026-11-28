@@ -140,7 +140,7 @@ private struct SettingsView: View {
         case .modelSettings: ModelSettingsView(model: selection.model)
         case .speechLanguages:
           SpeechLanguagesView(model: selection.model, selection: $speechLanguages)
-        case .vocabularyHints: VocabularyHintsView()
+        case .vocabularyHints: VocabularyHintsView(provider: selection.provider)
         case .keyboardPreferences: KeyboardPreferencesView(enabled: enabled)
         case .apiKey(let provider): ProviderCredentialsView(provider: provider)
         }
@@ -311,6 +311,9 @@ private struct ProviderCredentialsView: View {
         Text(
           "Use a key from your \(provider.title) account. EvenPhrase stores it in Keychain. \(provider.title) bills usage to your account."
         )
+        if provider == .elevenLabs {
+          Text("ElevenLabs charges extra when vocabulary hints are used.")
+        }
       }
     }
     .navigationTitle("\(provider.title) API Key")

@@ -23,7 +23,7 @@ struct DeepgramStream: SpeechSocketSession {
 
   let provider = SpeechProvider.deepgram
   let request: URLRequest
-  let finishMessage: SpeechMessage = .string(#"{"type":"CloseStream"}"#)
+  func finishMessage() -> SpeechMessage { .string(#"{"type":"CloseStream"}"#) }
   private let livePreview: Bool
   private let decoder = JSONDecoder()
   private var finalSegments = [Double: String]()

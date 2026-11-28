@@ -2,6 +2,7 @@ import Foundation
 
 enum SpeechProvider: String, CaseIterable, Identifiable {
   case deepgram
+  case elevenLabs = "elevenlabs"
   case soniox
   case openAI = "openai"
 
@@ -14,6 +15,7 @@ enum SpeechProvider: String, CaseIterable, Identifiable {
   var title: String {
     switch self {
     case .deepgram: "Deepgram"
+    case .elevenLabs: "ElevenLabs"
     case .soniox: "Soniox"
     case .openAI: "OpenAI"
     }
@@ -27,6 +29,13 @@ enum SpeechProvider: String, CaseIterable, Identifiable {
           SpeechModel(
             provider: self, id: "nova-3", title: "Nova-3 Multilingual",
             languages: SpeechLanguage.nova3, supportsAutoDetect: true, settingsKind: .nova3)
+        ]
+      case .elevenLabs:
+        [
+          SpeechModel(
+            provider: self, id: "scribe_v3_live", title: "Scribe v3 Live",
+            languages: SpeechLanguage.elevenLabs, supportsAutoDetect: true,
+            settingsKind: .scribeV3Live)
         ]
       case .soniox:
         [
@@ -48,7 +57,7 @@ enum SpeechProvider: String, CaseIterable, Identifiable {
 
 struct SpeechModel: Identifiable, Equatable {
   enum SettingsKind {
-    case nova3, sonioxV6, gptLiveTranscribe
+    case nova3, scribeV3Live, sonioxV6, gptLiveTranscribe
 
     var supportsRecognitionContext: Bool { self != .nova3 }
   }
@@ -61,7 +70,11 @@ struct SpeechModel: Identifiable, Equatable {
   let settingsKind: SettingsKind
 
   var preferredSampleRate: Int? {
-    settingsKind == .gptLiveTranscribe ? 24_000 : nil
+    switch settingsKind {
+    case .scribeV3Live: 16_000
+    case .gptLiveTranscribe: 24_000
+    case .nova3, .sonioxV6: nil
+    }
   }
 
   func languageSelection(matching ids: [String]) -> [SpeechLanguage] {
@@ -119,6 +132,14 @@ struct SpeechLanguage: Identifiable, Equatable {
     "sr": "🇷🇸", "sv": "🇸🇪", "sw": "🇹🇿", "ta": "🇮🇳", "te": "🇮🇳", "th": "🇹🇭",
     "tl": "🇵🇭", "tr": "🇹🇷", "uk": "🇺🇦", "ur": "🇵🇰", "vi": "🇻🇳", "xh": "🇿🇦",
     "yue": "🇭🇰", "zh": "🇨🇳", "zu": "🇿🇦",
+    "am": "🇪🇹", "as": "🇮🇳", "ast": "🇪🇸", "ceb": "🇵🇭", "ga": "🇮🇪",
+    "ha": "🇳🇬", "hy": "🇦🇲", "ig": "🇳🇬", "is": "🇮🇸", "jv": "🇮🇩",
+    "ka": "🇬🇪", "kea": "🇨🇻", "km": "🇰🇭", "ky": "🇰🇬", "lb": "🇱🇺",
+    "lg": "🇺🇬", "ln": "🇨🇩", "lo": "🇱🇦", "luo": "🇰🇪", "mi": "🇳🇿",
+    "mn": "🇲🇳", "mt": "🇲🇹", "my": "🇲🇲", "ne": "🇳🇵", "nso": "🇿🇦",
+    "ny": "🇲🇼", "oc": "🇫🇷", "or": "🇮🇳", "ps": "🇦🇫", "sd": "🇵🇰",
+    "si": "🇱🇰", "sn": "🇿🇼", "so": "🇸🇴", "tg": "🇹🇯", "umb": "🇦🇴",
+    "uz": "🇺🇿", "wo": "🇸🇳",
     "cy": "\u{1F3F4}\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}",
   ]
 
@@ -127,6 +148,14 @@ struct SpeechLanguage: Identifiable, Equatable {
     af ar be bn bs bg ca yue zh hr cs da nl en et fi nl-BE fr gl de el gu he hi hu id it ja kn ko
     lv lt mk ms mr no fa pl pt ro ru sr sk sl es sv tl ta te th tr uk vi xh zu
     """, hintCodes: ["yue": "zh-HK"])
+
+  static let elevenLabs = catalog(
+    """
+    af am ar as ast az be bg bn bs ca ceb cs cy da de el en es et fa ff fi fr ga gl gu ha he hi
+    hr hu hy id ig is it ja jv ka kea kk km kn ko ku ky lb lg ln lo lt luo lv mi mk ml mn mr ms mt
+    my ne nl no nso ny oc or pa pl ps pt ro ru sd si sk sl sn so sr sv sw ta te tg th tl tr uk umb
+    ur uz vi wo xh yue zh zu
+    """, hintCodes: ["tl": "fil"])
 
   static let soniox = catalog(
     """
@@ -226,6 +255,7 @@ struct DeepgramFormattingOptions {
 
 enum SpeechModelOptions {
   case nova3(DeepgramFormattingOptions)
+  case scribeV3Live
   case sonioxV6(strictLanguageHints: Bool)
   case gptLiveTranscribe(
     delay: OpenAITranscriptionDelay, noiseReduction: OpenAINoiseReduction, strength: Double)

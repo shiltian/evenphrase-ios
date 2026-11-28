@@ -62,6 +62,8 @@ struct ModelSettingsView: View {
       switch model.settingsKind {
       case .nova3:
         deepgramOptions
+      case .scribeV3Live:
+        EmptyView()
       case .sonioxV6:
         sonioxOptions
       case .gptLiveTranscribe:
@@ -320,6 +322,8 @@ struct SpeechLanguagesView: View {
 }
 
 struct VocabularyHintsView: View {
+  let provider: SpeechProvider
+
   @Environment(\.dismiss) private var dismiss
   @State private var enabled = false
   @State private var terms = ""
@@ -338,6 +342,9 @@ struct VocabularyHintsView: View {
         Text(
           "Add words you often dictate. When enabled, these terms go to your selected provider with each dictation."
         )
+        if provider == .elevenLabs {
+          Text("ElevenLabs charges extra when vocabulary hints are used.")
+        }
       }
     }
     .navigationTitle("Vocabulary Hints")

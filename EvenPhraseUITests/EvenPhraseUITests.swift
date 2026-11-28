@@ -340,34 +340,54 @@ final class EvenPhraseUITests: XCTestCase {
     for (provider, model) in [("Soniox", "STT v6 Real-Time"), ("OpenAI", "GPT-Live-Transcribe")] {
       companion.launch()
       chooseSpeechModel(model)
-      setSwitch("speech-live-preview", enabled: true)
-      saveSimulatedKey()
-      companion.terminate()
-
-      let input = openHostField()
-      let before = input.value as? String
-      let transitions = host.staticTexts["host-inactive-transitions"].label
-      let mic = host.buttons["keyboard-microphone"]
-      let status = host.staticTexts["dictation-status"]
-      XCTAssertTrue(mic.isEnabled)
-      let idleMicPosition = mic.frame.midY
-      mic.tap()
-      waitUntilStreaming(status)
-      let preview = host.staticTexts["dictation-preview"]
-      XCTAssertTrue(preview.waitForExistence(timeout: 5), provider)
-      XCTAssertTrue(preview.label.hasPrefix("Hello from"), provider)
-      XCTAssertLessThan(preview.frame.midY, status.frame.midY)
-      XCTAssertEqual(mic.frame.midY, idleMicPosition, accuracy: 1)
-      XCTAssertEqual(input.value as? String, before)
-      attachScreen("\(provider) live preview")
-
-      mic.tap()
-      waitFor(NSPredicate(format: "value == %@", "Hello from the keyboard."), on: input, timeout: 7)
-      XCTAssertFalse(preview.exists)
-      XCTAssertEqual(host.state, .runningForeground)
-      XCTAssertEqual(host.staticTexts["host-inactive-transitions"].label, transitions)
-      XCTAssertEqual(companion.state, .notRunning)
+      verifyStreamingInPlace(provider: provider)
     }
+  }
+
+  func testElevenLabsStreamsInPlace() {
+    allowMicrophone()
+    enableKeyboard()
+
+    companion.launch()
+    chooseSpeechModel("Scribe v3 Live")
+    chooseSpeechLanguages([])
+    setSwitch("keyboard-audio-level", enabled: true)
+    verifyStreamingInPlace(provider: "ElevenLabs")
+  }
+
+  private func verifyStreamingInPlace(provider: String) {
+    setSwitch("speech-live-preview", enabled: true)
+    saveSimulatedKey()
+    companion.navigationBars.buttons.firstMatch.tap()
+    let credentials = companion.buttons["speech-credentials"]
+    XCTAssertTrue(credentials.waitForExistence(timeout: 5))
+    XCTAssertTrue(credentials.label.contains("Saved"), credentials.debugDescription)
+    attachScreen("\(provider) settings")
+    companion.terminate()
+
+    let input = openHostField()
+    let before = input.value as? String
+    let transitions = host.staticTexts["host-inactive-transitions"].label
+    let mic = host.buttons["keyboard-microphone"]
+    let status = host.staticTexts["dictation-status"]
+    XCTAssertTrue(mic.isEnabled)
+    let idleMicPosition = mic.frame.midY
+    mic.tap()
+    waitUntilStreaming(status)
+    let preview = host.staticTexts["dictation-preview"]
+    XCTAssertTrue(preview.waitForExistence(timeout: 5), provider)
+    XCTAssertTrue(preview.label.hasPrefix("Hello from"), provider)
+    XCTAssertLessThan(preview.frame.midY, status.frame.midY)
+    XCTAssertEqual(mic.frame.midY, idleMicPosition, accuracy: 1)
+    XCTAssertEqual(input.value as? String, before)
+    attachScreen("\(provider) live preview")
+
+    mic.tap()
+    waitFor(NSPredicate(format: "value == %@", "Hello from the keyboard."), on: input, timeout: 7)
+    XCTAssertFalse(preview.exists)
+    XCTAssertEqual(host.state, .runningForeground)
+    XCTAssertEqual(host.staticTexts["host-inactive-transitions"].label, transitions)
+    XCTAssertEqual(companion.state, .notRunning)
   }
 
   private func allowMicrophone() {
@@ -430,7 +450,9 @@ final class EvenPhraseUITests: XCTestCase {
     let option = companion.buttons[title].firstMatch
     XCTAssertTrue(option.waitForExistence(timeout: 4), companion.debugDescription)
     XCTAssertFalse(companion.buttons["Select Model"].exists)
-    let titles = ["Nova-3 Multilingual", "GPT-Live-Transcribe", "STT v6 Real-Time"]
+    let titles = [
+      "Nova-3 Multilingual", "Scribe v3 Live", "GPT-Live-Transcribe", "STT v6 Real-Time",
+    ]
     let positions = titles.map { companion.buttons[$0].firstMatch.frame.minY }
     XCTAssertEqual(positions, positions.sorted())
     option.tap()
@@ -529,8 +551,8 @@ final class EvenPhraseUITests: XCTestCase {
       if settings.navigationBars["Settings"].exists || !back.exists { break }
       back.tap()
     }
-    tapSettingsText("General")
-    tapSettingsText("Keyboard")
+    tapSettingsRow("General")
+    tapSettingsRow("Keyboard")
     let installed = settings.buttons["KEYBOARDS"].firstMatch
     XCTAssertTrue(installed.waitForExistence(timeout: 3))
     installed.tap()
@@ -565,11 +587,15 @@ final class EvenPhraseUITests: XCTestCase {
     XCTAssertEqual(fullAccess.value as? String, desiredValue)
   }
 
-  private func tapSettingsText(_ title: String) {
-    let item = settings.staticTexts[title].firstMatch
-    for _ in 0..<5 where !item.isHittable { settings.swipeUp() }
-    XCTAssertTrue(item.isHittable, "\(title) is missing. \(settings.debugDescription)")
-    item.tap()
+  private func tapSettingsRow(_ title: String) {
+    let row = settings.buttons[title].firstMatch
+    let visibleBottom = settings.windows.firstMatch.frame.maxY - 96
+    // Settings can report a row near its bottom overlay as hittable.
+    for _ in 0..<5 where !row.isHittable || row.frame.maxY > visibleBottom {
+      settings.swipeUp()
+    }
+    XCTAssertTrue(row.isHittable && row.frame.maxY <= visibleBottom, settings.debugDescription)
+    row.tap()
   }
 
   private func selectKeyboard() {

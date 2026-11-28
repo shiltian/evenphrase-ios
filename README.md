@@ -8,7 +8,7 @@ EvenPhrase is a bring-your-own-key dictation keyboard for iOS. Tap the microphon
 
 ## Features
 
-- Stream live dictation through Deepgram Nova-3 Multilingual, Soniox STT v6 Real-Time, or OpenAI GPT-Live-Transcribe.
+- Stream live dictation through Deepgram Nova-3 Multilingual, ElevenLabs Scribe v3 Live, OpenAI GPT-Live-Transcribe, or Soniox STT v6 Real-Time.
 - Set preferred speech languages and vocabulary hints once for all models. Each model uses the languages it supports and falls back to Auto-detect when no hints apply.
 - Turn on live transcript preview and configure the audio meter, key sounds, and haptics.
 - Use the app and dictation controls in English, Simplified Chinese, or Spanish. Choose speech languages separately.
