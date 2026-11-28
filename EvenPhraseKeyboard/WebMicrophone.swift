@@ -121,7 +121,7 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
     ) { [weak self] result in
       guard let self, self.activeSession == id else { return }
       if case .failure = result, !self.stopping {
-        self.receive(.failed(.message("Microphone unavailable. Tap to retry.")))
+        self.receive(.failed(.message(String(localized: "Microphone unavailable. Tap to retry."))))
       }
     }
   }
@@ -156,7 +156,7 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
     pageReady = false
     pageFailed = true
     if activeSession != nil, !stopping {
-      receive(.failed(.message("Microphone unavailable. Tap to retry.")))
+      receive(.failed(.message(String(localized: "Microphone unavailable. Tap to retry."))))
     }
   }
 
@@ -191,7 +191,7 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
       guard let sampleRate = body["sampleRate"] as? Int,
         (8_000...192_000).contains(sampleRate)
       else {
-        receive(.failed(.message("Unsupported microphone format")))
+        receive(.failed(.message(String(localized: "Unsupported microphone format"))))
         return
       }
       receive(.format(sampleRate: sampleRate))
@@ -199,7 +199,8 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
       switch body["error"] as? String {
       case "NotAllowedError": receive(.failed(.microphonePermission))
       case "CaptureInterrupted": receive(.failed(.microphoneInterrupted))
-      default: receive(.failed(.message("Microphone unavailable. Tap to retry.")))
+      default:
+        receive(.failed(.message(String(localized: "Microphone unavailable. Tap to retry."))))
       }
     case "pcm":
       if let encoded = body["encoded"] as? String { receivePacket(encoded) }

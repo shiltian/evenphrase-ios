@@ -121,11 +121,11 @@ struct ModelSettingsView: View {
       .disabled(!hasLanguageHints)
       .accessibilityIdentifier("model-strict-language-hints")
     } footer: {
-      Text(
-        hasLanguageHints
-          ? "Soniox strongly favors your preferred languages when strict hints are on."
-          : "Choose a language supported by Soniox in Speech Languages to enable strict hints."
-      )
+      if hasLanguageHints {
+        Text("Soniox strongly favors your preferred languages when strict hints are on.")
+      } else {
+        Text("Choose a language supported by Soniox in Speech Languages to enable strict hints.")
+      }
     }
   }
 
@@ -236,7 +236,7 @@ struct SpeechLanguagesView: View {
     List {
       if search.isEmpty {
         Section {
-          row("Auto-detect", selected: selection.isEmpty) { changeLanguage(nil) }
+          row(Text("Auto-detect"), selected: selection.isEmpty) { changeLanguage(nil) }
             .accessibilityIdentifier("language-auto")
         } footer: {
           Text("The model detects languages from your speech when no hints apply.")
@@ -272,19 +272,19 @@ struct SpeechLanguagesView: View {
 
   private var matchingLanguages: [SpeechLanguage] {
     guard !search.isEmpty else { return SpeechLanguage.all }
-    return SpeechLanguage.all.filter { $0.title.localizedCaseInsensitiveContains(search) }
+    return SpeechLanguage.all.filter { $0.title.localizedStandardContains(search) }
   }
 
   private func languageRow(_ language: SpeechLanguage) -> some View {
     let selected = selection.contains { $0.id == language.id }
-    return row(language.title, flag: language.flag, selected: selected) {
+    return row(Text(language.title), flag: language.flag, selected: selected) {
       changeLanguage(language)
     }
     .accessibilityIdentifier("language-\(language.id)")
   }
 
   private func row(
-    _ title: String, flag: String? = nil, selected: Bool, action: @escaping () -> Void
+    _ title: Text, flag: String? = nil, selected: Bool, action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
       HStack {
@@ -292,7 +292,7 @@ struct SpeechLanguagesView: View {
           Text(flag)
             .accessibilityHidden(true)
         }
-        Text(title)
+        title
         Spacer()
         if selected {
           Image(systemName: "checkmark")

@@ -27,7 +27,7 @@ enum SettingsDestination: Hashable {
     }
   }
 
-  var actionTitle: String {
+  var actionTitle: LocalizedStringResource {
     switch self {
     case .keyboardSetup: "Open Keyboard Setup"
     case .apiKey(let provider): "Open \(provider.title) API Key"

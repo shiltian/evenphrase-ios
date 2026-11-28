@@ -4,7 +4,9 @@ struct OpenAIStream: SpeechSocketSession {
   private enum SetupError: LocalizedError {
     case unsupportedSampleRate
 
-    var errorDescription: String? { "OpenAI transcription requires 24 kHz microphone audio." }
+    var errorDescription: String? {
+      String(localized: "OpenAI transcription requires 24 kHz microphone audio.")
+    }
   }
 
   private struct Response: Decodable {

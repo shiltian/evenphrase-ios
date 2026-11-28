@@ -80,7 +80,7 @@ struct DictationToolbarView: View {
       .buttonStyle(.plain)
       .disabled(!toolbar.microphoneEnabled)
       .opacity(toolbar.microphoneEnabled ? 1 : 0.45)
-      .accessibilityLabel(microphoneLabel)
+      .accessibilityLabel(Text(microphoneLabel))
       .accessibilityIdentifier("keyboard-microphone")
     }
     .padding(.horizontal, 10)
@@ -95,7 +95,7 @@ struct DictationToolbarView: View {
     }
   }
 
-  private var microphoneLabel: String {
+  private var microphoneLabel: LocalizedStringResource {
     switch toolbar.phase {
     case .idle: "Dictate"
     case .starting: "Cancel microphone startup"
@@ -108,7 +108,11 @@ struct DictationToolbarView: View {
     Menu {
       if let recovery = toolbar.recovery {
         Link(destination: recovery.url) {
-          Label(recovery.actionTitle, systemImage: "arrow.up.right.square")
+          Label {
+            Text(recovery.actionTitle)
+          } icon: {
+            Image(systemName: "arrow.up.right.square")
+          }
         }
       }
       Link(destination: SettingsDestination.homeURL) {
@@ -133,9 +137,8 @@ struct DictationToolbarView: View {
       let autoDetectSelected = languages.preferred.isEmpty
       let usesFallback = selected.isEmpty && !autoDetectSelected
       Section {
-        languageButton(
-          usesFallback ? "Clear Saved Languages" : "Auto-detect", selected: autoDetectSelected
-        ) {
+        let title = usesFallback ? Text("Clear Saved Languages") : Text("Auto-detect")
+        languageButton(title, selected: autoDetectSelected) {
           toolbar.onLanguageChange?(nil, languages.model)
         }
       } header: {
@@ -143,7 +146,7 @@ struct DictationToolbarView: View {
       }
     }
     ForEach(selected) { language in
-      languageButton(language.menuTitle, selected: true) {
+      languageButton(Text(language.menuTitle), selected: true) {
         toolbar.onLanguageChange?(language, languages.model)
       }
       .disabled(selected.count == 1 && !languages.model.supportsAutoDetect)
@@ -158,14 +161,18 @@ struct DictationToolbarView: View {
     }
   }
 
-  private func languageButton(_ title: String, selected: Bool, action: @escaping () -> Void)
+  private func languageButton(_ title: Text, selected: Bool, action: @escaping () -> Void)
     -> some View
   {
     Button(action: action) {
       if selected {
-        Label(title, systemImage: "checkmark")
+        Label {
+          title
+        } icon: {
+          Image(systemName: "checkmark")
+        }
       } else {
-        Text(title)
+        title
       }
     }
     .accessibilityAddTraits(selected ? .isSelected : [])

@@ -88,13 +88,15 @@ struct SpeechSelection: Equatable {
 struct SpeechLanguage: Identifiable, Equatable {
   let id: String
   let hintCode: String
+  private static let displayLocale = Locale(
+    identifier: Bundle.main.preferredLocalizations.first ?? "en")
 
   var title: String {
     switch id {
-    case "zh": "Mandarin Chinese"
-    case "yue": "Cantonese"
-    case "nl-BE": "Flemish"
-    default: Locale.current.localizedString(forLanguageCode: id) ?? id
+    case "zh": String(localized: "Mandarin Chinese")
+    case "yue": String(localized: "Cantonese")
+    case "nl-BE": String(localized: "Flemish")
+    default: Self.displayLocale.localizedString(forLanguageCode: id) ?? id
     }
   }
 
@@ -143,7 +145,7 @@ struct SpeechLanguage: Identifiable, Equatable {
     var seen = Set<String>()
     return SpeechProvider.allCases.flatMap(\.models).flatMap(\.languages)
       .filter { seen.insert($0.id).inserted }
-      .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+      .sorted(by: titleOrder)
   }()
 
   private static func catalog(_ codes: String, hintCodes: [String: String] = [:])
@@ -153,16 +155,24 @@ struct SpeechLanguage: Identifiable, Equatable {
       let id = String(code)
       return SpeechLanguage(id: id, hintCode: hintCodes[id] ?? id)
     }
-    .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    .sorted(by: titleOrder)
+  }
+
+  private static func titleOrder(_ left: SpeechLanguage, _ right: SpeechLanguage) -> Bool {
+    left.title.compare(right.title, locale: displayLocale) == .orderedAscending
   }
 }
 
 extension Array where Element == SpeechLanguage {
   var summary: String {
     switch count {
-    case 0: "Auto-detect"
-    case 1, 2: map(\.title).joined(separator: " + ")
-    default: "\(count) languages"
+    case 0: String(localized: "Auto-detect")
+    case 1: self[0].title
+    case 2:
+      String(
+        localized: "\(self[0].title) + \(self[1].title)", comment: "Two selected speech languages.")
+    default:
+      String(localized: "\(count) languages", comment: "Number of selected speech languages.")
     }
   }
 }
@@ -172,7 +182,7 @@ enum OpenAITranscriptionDelay: String, CaseIterable, Identifiable {
 
   var id: Self { self }
 
-  var title: String {
+  var title: LocalizedStringResource {
     switch self {
     case .automatic: "Provider Default"
     case .minimal: "Minimal"
@@ -194,7 +204,7 @@ enum OpenAINoiseReduction: String, CaseIterable, Identifiable {
 
   var id: Self { self }
 
-  var title: String {
+  var title: LocalizedStringResource {
     switch self {
     case .automatic: "Provider Default"
     case .off: "Off"

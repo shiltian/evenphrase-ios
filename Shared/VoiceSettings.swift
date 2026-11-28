@@ -17,12 +17,13 @@ struct VoiceSettings {
 
     var errorDescription: String? {
       switch self {
-      case .invalidKey: "Enter an API key without spaces."
+      case .invalidKey: String(localized: "Enter an API key without spaces.")
       case .invalidVocabulary:
-        "Use up to 30 terms and 400 UTF-8 bytes total. Remove any angle brackets."
+        String(
+          localized: "Use up to 30 terms and 400 UTF-8 bytes total. Remove any angle brackets.")
       case .invalidRecognitionContext:
-        "Use a brief description of what you’ll dictate, up to 512 UTF-8 bytes."
-      case .unavailable: "Couldn’t access EvenPhrase settings or Keychain."
+        String(localized: "Use a brief description of what you’ll dictate, up to 512 UTF-8 bytes.")
+      case .unavailable: String(localized: "Couldn’t access EvenPhrase settings or Keychain.")
       }
     }
   }

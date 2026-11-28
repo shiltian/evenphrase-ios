@@ -24,6 +24,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     var sampleRate = 0
     var frameCount = 0
     var lastFrameAt: ContinuousClock.Instant?
+    var displayedRecordingSecond: Int?
     var sending = false
     var finishing = false
     var drained = false
@@ -229,7 +230,7 @@ final class KeyboardViewController: KeyboardInputViewController {
       }
       notice = nil
     } catch {
-      notice = .message("Couldn’t save languages")
+      notice = .message(String(localized: "Couldn’t save languages"))
     }
     showIdle()
   }
@@ -277,7 +278,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     dictation = started
     notice = nil
     toolbar.phase = .starting
-    toolbar.status = "Starting microphone…"
+    toolbar.status = String(localized: "Starting microphone…")
     microphone?.start(started.id, preferredSampleRate: model.preferredSampleRate)
 
     let id = started.id
@@ -294,7 +295,8 @@ final class KeyboardViewController: KeyboardInputViewController {
               return
             }
           } else if duration >= .seconds(6) {
-            self.endDictation(.message("Microphone did not start. Tap to retry."))
+            self.endDictation(
+              .message(String(localized: "Microphone did not start. Tap to retry.")))
             return
           }
           if duration >= .seconds(120) {
@@ -335,6 +337,7 @@ final class KeyboardViewController: KeyboardInputViewController {
       if !active.finishing {
         if toolbar.phase == .starting {
           toolbar.phase = .listening
+          toolbar.status = String(localized: "Listening · Connecting")
           tapHaptic()
           #if DEBUG
             let elapsed = active.tappedAt.duration(to: .now)
@@ -353,7 +356,7 @@ final class KeyboardViewController: KeyboardInputViewController {
       if active.frameCount > 0 {
         active.stream?.finish()
       } else {
-        endDictation(.message("No speech recognized"))
+        endDictation(.message(String(localized: "No speech recognized")))
       }
     case .failed(let issue):
       endDictation(issue)
@@ -361,10 +364,12 @@ final class KeyboardViewController: KeyboardInputViewController {
   }
 
   private func showRecording(_ active: Dictation) {
-    let duration = active.frameCount / active.sampleRate
-    let elapsed = "\(duration / 60):\(String(format: "%02d", duration % 60))"
-    let status = active.sending ? "Listening · \(elapsed)" : "Listening · Connecting"
-    if toolbar.status != status { toolbar.status = status }
+    guard active.sending else { return }
+    let seconds = active.frameCount / active.sampleRate
+    guard active.displayedRecordingSecond != seconds else { return }
+    active.displayedRecordingSecond = seconds
+    let elapsed = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
+    toolbar.status = String(localized: "Listening · \(elapsed)", comment: "Elapsed dictation time.")
   }
 
   private func receiveSpeechEvent(_ event: SpeechStreamEvent, id: UUID) {
@@ -383,7 +388,7 @@ final class KeyboardViewController: KeyboardInputViewController {
         return
       }
       guard !text.isEmpty else {
-        endDictation(.message("No speech recognized"))
+        endDictation(.message(String(localized: "No speech recognized")))
         return
       }
       let insertion =
@@ -414,14 +419,14 @@ final class KeyboardViewController: KeyboardInputViewController {
     toolbar.preview = nil
     toolbar.microphoneEnabled = false
     toolbar.audioLevels.removeAll()
-    toolbar.status = "Transcribing…"
+    toolbar.status = String(localized: "Transcribing…")
     deadline?.cancel()
     let id = active.id
     deadline = Task { [weak self] in
       do {
         try await Task.sleep(for: .seconds(8))
         if self?.dictation?.id == id {
-          self?.endDictation(.message("Transcription timed out. Tap to retry."))
+          self?.endDictation(.message(String(localized: "Transcription timed out. Tap to retry.")))
         }
       } catch {}
     }
@@ -462,7 +467,7 @@ final class KeyboardViewController: KeyboardInputViewController {
       self.microphone = nil
     }
     if let active = dictation, active.id == id, !active.drained {
-      endDictation(.message("Microphone did not stop. Tap to retry."))
+      endDictation(.message(String(localized: "Microphone did not stop. Tap to retry.")))
     } else {
       showIdle()
     }

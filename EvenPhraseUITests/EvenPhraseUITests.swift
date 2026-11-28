@@ -253,6 +253,33 @@ final class EvenPhraseUITests: XCTestCase {
     XCTAssertTrue(languages.label.contains("Cantonese"), languages.debugDescription)
   }
 
+  func testSettingsFollowPreferredLanguage() {
+    let translations = [
+      ("es", "Idiomas de dictado", "inglés", "Clave API"),
+      ("zh-Hans", "听写语言", "英语", "API 密钥"),
+      ("fr", "Speech Languages", "English", "API key"),
+    ]
+    for (language, languagesTitle, english, keyPlaceholder) in translations {
+      companion.launchArguments = ["--simulate-speech", "-AppleLanguages", "(\(language))"]
+      companion.launch()
+      chooseSpeechModel("Nova-3 Multilingual")
+      XCTAssertTrue(companion.buttons["speech-model"].label.contains("Deepgram"))
+
+      companion.buttons["speech-credentials"].tap()
+      let key = companion.secureTextFields["provider-api-key"]
+      XCTAssertTrue(key.waitForExistence(timeout: 5))
+      XCTAssertEqual(key.placeholderValue, keyPlaceholder)
+      companion.navigationBars.buttons.firstMatch.tap()
+
+      let languages = companion.buttons["speech-languages"]
+      XCTAssertTrue(languages.label.contains(languagesTitle), languages.debugDescription)
+      languages.tap()
+      let englishRow = companion.buttons["language-en"]
+      for _ in 0..<10 where !englishRow.isHittable { companion.swipeUp() }
+      XCTAssertEqual(englishRow.label, english)
+    }
+  }
+
   func testModelSettingsFollowSelectedModel() {
     companion.launch()
     chooseSpeechModel("Nova-3 Multilingual")

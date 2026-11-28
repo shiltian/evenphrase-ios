@@ -80,8 +80,9 @@ extension SpeechSocketSession {
     switch status {
     case 401, 403: .failed(.rejectedKey(provider))
     case 402: .failed(.billing(provider))
-    case 429: .failed(.message("\(provider.title) usage limit reached"))
-    default: .failed(.message("\(provider.title) couldn’t transcribe this audio"))
+    case 429: .failed(.message(String(localized: "\(provider.title) usage limit reached")))
+    default:
+      .failed(.message(String(localized: "\(provider.title) couldn’t transcribe this audio")))
     }
   }
 }
@@ -157,7 +158,7 @@ private final class WebSocketSpeechStream: LiveSpeechStream {
   func append(_ audio: Data) {
     guard state == .streaming, !audio.isEmpty else { return }
     guard pendingBytes + audio.count <= bufferLimit else {
-      complete(.failed(.message("Connection too slow. Tap to retry.")))
+      complete(.failed(.message(String(localized: "Connection too slow. Tap to retry."))))
       return
     }
     pendingAudio.append(audio)
@@ -243,7 +244,9 @@ private final class WebSocketSpeechStream: LiveSpeechStream {
     case 401, 402, 403, 429:
       complete(session.failure(status: response?.statusCode))
     default:
-      complete(.failed(.message("\(session.provider.title) disconnected. Tap to retry.")))
+      complete(
+        .failed(
+          .message(String(localized: "\(session.provider.title) disconnected. Tap to retry."))))
     }
   }
 

@@ -1,3 +1,5 @@
+import Foundation
+
 enum DictationIssue: Error, Equatable {
   case fullAccess
   case missingKey(SpeechProvider)
@@ -10,13 +12,14 @@ enum DictationIssue: Error, Equatable {
 
   var message: String {
     switch self {
-    case .fullAccess: "Allow Full Access in Settings"
-    case .missingKey: "Add the provider’s API key in EvenPhrase"
-    case .rejectedKey(let provider): "Check the \(provider.title) API key"
-    case .keyUnavailable: "Can’t read the API key. Tap to retry."
-    case .microphonePermission: "Allow microphone access in Settings"
-    case .microphoneInterrupted: "Mic interrupted. Tap to retry."
-    case .billing(let provider): "Check \(provider.title) billing or usage budget"
+    case .fullAccess: String(localized: "Allow Full Access in Settings")
+    case .missingKey: String(localized: "Add the provider’s API key in EvenPhrase")
+    case .rejectedKey(let provider): String(localized: "Check the \(provider.title) API key")
+    case .keyUnavailable: String(localized: "Can’t read the API key. Tap to retry.")
+    case .microphonePermission: String(localized: "Allow microphone access in Settings")
+    case .microphoneInterrupted: String(localized: "Mic interrupted. Tap to retry.")
+    case .billing(let provider):
+      String(localized: "Check \(provider.title) billing or usage budget")
     case .message(let text): text
     }
   }

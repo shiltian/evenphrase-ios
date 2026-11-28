@@ -47,6 +47,10 @@
 		A10000000000000000000026 /* SimulatedSpeechSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* SimulatedSpeechSocket.swift */; };
 		A10000000000000000000027 /* KeyboardKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020 /* KeyboardKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A10000000000000000000028 /* LicenseKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* LicenseKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000029 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000022 /* Localizable.xcstrings */; };
+		A1000000000000000000002A /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000022 /* Localizable.xcstrings */; };
+		A1000000000000000000002B /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000023 /* InfoPlist.xcstrings */; };
+		A1000000000000000000002C /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000023 /* InfoPlist.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -133,6 +137,8 @@
 		A2000000000000000000001F /* DictationInsertionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationInsertionTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000020 /* KeyboardKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = KeyboardKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000021 /* LicenseKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = LicenseKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000022 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		A20000000000000000000023 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -227,6 +233,8 @@
 				A2000000000000000000000C /* VoiceSettings.swift */,
 				A20000000000000000000012 /* SpeechCatalog.swift */,
 				A2000000000000000000001B /* SettingsDestination.swift */,
+				A20000000000000000000022 /* Localizable.xcstrings */,
+				A20000000000000000000023 /* InfoPlist.xcstrings */,
 				A2000000000000000000000F /* EvenPhrase.entitlements */,
 				A20000000000000000000010 /* PrivacyInfo.xcprivacy */,
 			);
@@ -352,6 +360,8 @@
 			knownRegions = (
 				en,
 				Base,
+				es,
+				"zh-Hans",
 			);
 			mainGroup = A30000000000000000000001;
 			packageReferences = (
@@ -377,6 +387,8 @@
 			files = (
 				A10000000000000000000004 /* Capture.html in Resources */,
 				A1000000000000000000000D /* PrivacyInfo.xcprivacy in Resources */,
+				A1000000000000000000002A /* Localizable.xcstrings in Resources */,
+				A1000000000000000000002C /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -386,6 +398,8 @@
 			files = (
 				A1000000000000000000000C /* PrivacyInfo.xcprivacy in Resources */,
 				A10000000000000000000015 /* AppIcon.icon in Resources */,
+				A10000000000000000000029 /* Localizable.xcstrings in Resources */,
+				A1000000000000000000002B /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -503,7 +517,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -521,6 +535,7 @@
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -550,7 +565,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -566,6 +581,7 @@
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -578,7 +594,7 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = Shared/EvenPhrase.entitlements;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F9M3UZ669L;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = EvenPhrase/Info.plist;
@@ -605,7 +621,7 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = Shared/EvenPhrase.entitlements;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F9M3UZ669L;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = EvenPhrase/Info.plist;

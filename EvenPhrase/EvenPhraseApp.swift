@@ -40,11 +40,18 @@ private enum SettingsPage: Hashable {
   }
 }
 
-private enum APIKeyStatus: String {
-  case checking = "Checking…"
-  case required = "Required"
-  case saved = "Saved"
-  case unavailable = "Unavailable"
+private enum APIKeyStatus {
+  case checking, required, saved, unavailable
+
+  var title: LocalizedStringResource {
+    switch self {
+    case .checking: LocalizedStringResource("Checking…", comment: "API key status while loading.")
+    case .required: LocalizedStringResource("Required", comment: "API key status when missing.")
+    case .saved: LocalizedStringResource("Saved", comment: "API key status when stored.")
+    case .unavailable:
+      LocalizedStringResource("Unavailable", comment: "API key status when inaccessible.")
+    }
+  }
 
   init(for provider: SpeechProvider, settings: VoiceSettings) {
     do {
@@ -96,7 +103,7 @@ private struct SettingsView: View {
           .accessibilityIdentifier("speech-model")
 
           NavigationLink(value: SettingsPage.apiKey(selection.provider)) {
-            LabeledContent("API Key", value: keyStatus.rawValue)
+            LabeledContent("API Key") { Text(keyStatus.title) }
           }
           .accessibilityIdentifier("speech-credentials")
 
@@ -125,7 +132,7 @@ private struct SettingsView: View {
           AppInfoFooter()
         }
       }
-      .navigationTitle("EvenPhrase")
+      .navigationTitle(Text(verbatim: "EvenPhrase"))
       .navigationDestination(for: SettingsPage.self) { page in
         switch page {
         case .keyboardSetup: KeyboardSetupView(provider: selection.provider)
@@ -276,10 +283,15 @@ private struct ProviderCredentialsView: View {
           Button {
             showsKey.toggle()
           } label: {
-            Label(
-              showsKey ? "Hide API Key" : "Show API Key",
-              systemImage: showsKey ? "eye.slash" : "eye"
-            )
+            Label {
+              if showsKey {
+                Text("Hide API Key")
+              } else {
+                Text("Show API Key")
+              }
+            } icon: {
+              Image(systemName: showsKey ? "eye.slash" : "eye")
+            }
             .labelStyle(.iconOnly)
             .frame(width: 44, height: 36)
             .contentShape(.rect)
@@ -378,7 +390,8 @@ private struct APIKeyField: UIViewRepresentable {
 
   func makeUIView(context: Context) -> UITextField {
     let field = UITextField()
-    field.placeholder = "API key"
+    field.placeholder = String(
+      localized: "API key", comment: "Placeholder in the credential field.")
     field.accessibilityIdentifier = "provider-api-key"
     field.font = .preferredFont(forTextStyle: .body)
     field.adjustsFontForContentSizeCategory = true
@@ -465,7 +478,7 @@ private struct KeyboardSetupView: View {
 
       Section(provider.title) {
         NavigationLink(value: SettingsPage.apiKey(provider)) {
-          LabeledContent("API Key", value: keyStatus.rawValue)
+          LabeledContent("API Key") { Text(keyStatus.title) }
         }
         .accessibilityIdentifier("setup-api-key")
       }
@@ -484,7 +497,7 @@ private struct KeyboardSetupView: View {
     }
   }
 
-  private var permissionStatus: String {
+  private var permissionStatus: LocalizedStringResource {
     switch permission {
     case .granted: "Microphone allowed"
     case .denied: "Microphone access is off"
