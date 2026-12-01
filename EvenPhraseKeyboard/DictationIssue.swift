@@ -11,7 +11,6 @@ enum DictationIssue: Error, Equatable {
   case microphoneInterrupted
   case microphoneDidNotStop
   case unsupportedMicrophoneFormat
-  case openAIRequires24kHz
   case transcriptionTimeout
   case noSpeech
   case connectionTooSlow
@@ -34,8 +33,6 @@ enum DictationIssue: Error, Equatable {
     case .microphoneInterrupted: String(localized: "Mic interrupted. Tap to retry.")
     case .microphoneDidNotStop: String(localized: "Microphone did not stop. Tap to retry.")
     case .unsupportedMicrophoneFormat: String(localized: "Unsupported microphone format")
-    case .openAIRequires24kHz:
-      String(localized: "OpenAI transcription requires 24 kHz microphone audio.")
     case .transcriptionTimeout: String(localized: "Transcription timed out. Tap to retry.")
     case .noSpeech: String(localized: "No speech recognized")
     case .connectionTooSlow: String(localized: "Connection too slow. Tap to retry.")

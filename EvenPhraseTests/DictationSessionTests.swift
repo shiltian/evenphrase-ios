@@ -130,11 +130,17 @@ final class DictationSessionTests: XCTestCase {
 
   func testMicrophoneStartupTimesOutAtSixSeconds() async {
     let fixture = Fixture()
-    let timedOut = expect(.ended(.failed(.microphoneDidNotStart), stopCapture: true), from: fixture)
     let session = fixture.start()
     defer { session.cancel() }
 
-    fixture.clock.advance(by: .seconds(6))
+    for _ in 1...5 {
+      guard await advanceToNextWatchdogCheck(fixture) else { return }
+    }
+    XCTAssertTrue(fixture.events.isEmpty)
+    XCTAssertEqual(fixture.stream.cancelCount, 0)
+
+    let timedOut = expect(.ended(.failed(.microphoneDidNotStart), stopCapture: true), from: fixture)
+    fixture.clock.advance(by: .seconds(1))
 
     await fulfillment(of: [timedOut], timeout: 2)
     XCTAssertEqual(fixture.stream.cancelCount, 1)
@@ -142,12 +148,19 @@ final class DictationSessionTests: XCTestCase {
 
   func testAudioGapInterruptsCaptureAfterTwoSeconds() async {
     let fixture = Fixture()
-    let interrupted = expect(
-      .ended(.failed(.microphoneInterrupted), stopCapture: true), from: fixture)
     let session = fixture.startListening()
     defer { session.cancel() }
 
-    fixture.clock.advance(by: .seconds(2))
+    for _ in 1...3 {
+      guard await advanceToNextWatchdogCheck(fixture) else { return }
+      session.appendAudio(fixture.pcm, peak: 0)
+    }
+    guard await advanceToNextWatchdogCheck(fixture) else { return }
+    XCTAssertEqual(fixture.stream.cancelCount, 0)
+
+    let interrupted = expect(
+      .ended(.failed(.microphoneInterrupted), stopCapture: true), from: fixture)
+    fixture.clock.advance(by: .seconds(1))
 
     await fulfillment(of: [interrupted], timeout: 2)
     XCTAssertEqual(fixture.stream.cancelCount, 1)
@@ -156,12 +169,17 @@ final class DictationSessionTests: XCTestCase {
 
   func testRecordingLimitStopsAndDrainsLikeManualStop() async {
     let fixture = Fixture()
-    let finishing = expect(.finishing, from: fixture)
     let session = fixture.startListening()
     defer { session.cancel() }
 
-    fixture.clock.advance(by: .seconds(119))
-    session.appendAudio(fixture.pcm, peak: 0)
+    for _ in 1..<120 {
+      guard await advanceToNextWatchdogCheck(fixture) else { return }
+      session.appendAudio(fixture.pcm, peak: 0)
+    }
+    XCTAssertFalse(fixture.events.contains(.finishing))
+    XCTAssertEqual(fixture.stream.cancelCount, 0)
+
+    let finishing = expect(.finishing, from: fixture)
     fixture.clock.advance(by: .seconds(1))
 
     await fulfillment(of: [finishing], timeout: 2)
@@ -170,7 +188,7 @@ final class DictationSessionTests: XCTestCase {
     session.microphoneDrained()
     fixture.stream.receive?(.transcript("Final at the recording limit"))
 
-    XCTAssertEqual(fixture.stream.audio, [fixture.pcm, fixture.pcm, fixture.pcm])
+    XCTAssertEqual(fixture.stream.audio.count, 121)
     XCTAssertEqual(fixture.stream.finishCount, 1)
     XCTAssertEqual(
       fixture.events.last, .ended(.transcript("Final at the recording limit"), stopCapture: false))
@@ -191,6 +209,19 @@ final class DictationSessionTests: XCTestCase {
     XCTAssertEqual(fixture.events.last, .ended(.failed(.transcriptionTimeout), stopCapture: false))
     XCTAssertEqual(fixture.stream.finishCount, 1)
     XCTAssertEqual(fixture.stream.cancelCount, 1)
+  }
+
+  // Advances one second, then waits until the capture watchdog has run its check and is
+  // waiting for the next one. Returns false when the watchdog stops checking.
+  private func advanceToNextWatchdogCheck(_ fixture: Fixture) async -> Bool {
+    let scheduled = XCTestExpectation(description: "Watchdog scheduled its next check")
+    fixture.clock.onNextSleep { scheduled.fulfill() }
+    fixture.clock.advance(by: DictationTimeout.captureCheckInterval)
+    guard await XCTWaiter().fulfillment(of: [scheduled], timeout: 2) == .completed else {
+      XCTFail("The capture watchdog stopped checking")
+      return false
+    }
+    return true
   }
 
   private func expect(_ event: DictationSession.Event, from fixture: Fixture) -> XCTestExpectation {
@@ -269,6 +300,7 @@ final class DictationSessionTests: XCTestCase {
     private struct State {
       var now = ContinuousClock.now
       var sleepers: [UUID: Sleep] = [:]
+      var onNextSleep: (@Sendable () -> Void)?
     }
 
     private let state = Mutex(State())
@@ -276,20 +308,28 @@ final class DictationSessionTests: XCTestCase {
     var now: Instant { state.withLock { $0.now } }
     var minimumResolution: Duration { .nanoseconds(1) }
 
+    // Calls `body` once, when the next caller starts waiting for a future deadline.
+    func onNextSleep(_ body: @escaping @Sendable () -> Void) {
+      state.withLock { $0.onNextSleep = body }
+    }
+
     func sleep(until deadline: Instant, tolerance: Duration?) async throws {
       let id = UUID()
       try await withTaskCancellationHandler {
         try await withCheckedThrowingContinuation {
           (continuation: CheckedContinuation<Void, any Error>) in
-          state.withLock { state in
+          let sleeping: (@Sendable () -> Void)? = state.withLock { state in
             if Task.isCancelled {
               continuation.resume(throwing: CancellationError())
             } else if state.now >= deadline {
               continuation.resume()
             } else {
               state.sleepers[id] = Sleep(deadline: deadline, continuation: continuation)
+              return state.onNextSleep.take()
             }
+            return nil
           }
+          sleeping?()
         }
       } onCancel: {
         let sleep = state.withLock { $0.sleepers.removeValue(forKey: id) }

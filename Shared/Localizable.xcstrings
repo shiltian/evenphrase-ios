@@ -1466,22 +1466,6 @@
         }
       }
     },
-    "OpenAI transcription requires 24 kHz microphone audio." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La transcripción de OpenAI requiere audio del micrófono a 24 kHz."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OpenAI 转写需要采样率为 24 kHz 的麦克风音频。"
-          }
-        }
-      }
-    },
     "Privacy Policy" : {
       "localizations" : {
         "es" : {

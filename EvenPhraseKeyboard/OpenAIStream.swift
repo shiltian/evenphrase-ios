@@ -98,7 +98,7 @@ struct OpenAIStream: SpeechSocketSession {
     delay: OpenAITranscriptionDelay, noiseReduction: OpenAINoiseReduction,
     noiseReductionStrength: Double
   ) throws {
-    guard sampleRate == 24_000 else { throw DictationIssue.openAIRequires24kHz }
+    guard sampleRate == 24_000 else { throw DictationIssue.unsupportedMicrophoneFormat }
     livePreview = options.livePreview
 
     var request = URLRequest(
