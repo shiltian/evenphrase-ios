@@ -1,0 +1,29 @@
+name: EvenPhrase CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Lint Swift formatting
+        run: git ls-files -z -- '*.swift' | xargs -0 xcrun swift format lint --strict --configuration .swift-format
+      - name: Build and run unit tests
+        run: |
+          xcodebuild -project EvenPhrase.xcodeproj -scheme EvenPhrase \
+            -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' \
+            -disableAutomaticPackageResolution -parallel-testing-enabled NO \
+            -only-testing:EvenPhraseTests test

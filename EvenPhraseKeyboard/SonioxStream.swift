@@ -1,6 +1,32 @@
 import Foundation
 
 struct SonioxStream: SpeechSocketSession {
+  private struct Configuration: Encodable {
+    struct Context: Encodable {
+      let terms: [String]?
+      let text: String?
+    }
+
+    let model: String
+    let audioFormat = "pcm_s16le"
+    let sampleRate: Int
+    let numChannels = 1
+    let enableEndpointDetection = false
+    let languageHints: [String]?
+    let languageHintsStrict: Bool?
+    let context: Context?
+
+    enum CodingKeys: String, CodingKey {
+      case model, context
+      case audioFormat = "audio_format"
+      case sampleRate = "sample_rate"
+      case numChannels = "num_channels"
+      case enableEndpointDetection = "enable_endpoint_detection"
+      case languageHints = "language_hints"
+      case languageHintsStrict = "language_hints_strict"
+    }
+  }
+
   private struct Response: Decodable {
     struct Token: Decodable {
       let text: String
@@ -40,22 +66,14 @@ struct SonioxStream: SpeechSocketSession {
     request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
     self.request = request
 
-    var config: [String: Any] = [
-      "model": modelID,
-      "audio_format": "pcm_s16le",
-      "sample_rate": sampleRate,
-      "num_channels": 1,
-      "enable_endpoint_detection": false,
-    ]
-    if !options.languageHints.isEmpty {
-      config["language_hints"] = options.languageHints
-      if strictLanguageHints { config["language_hints_strict"] = true }
-    }
-    var context: [String: Any] = [:]
-    if !options.vocabulary.isEmpty { context["terms"] = options.vocabulary }
-    if !options.recognitionContext.isEmpty { context["text"] = options.recognitionContext }
-    if !context.isEmpty { config["context"] = context }
-    configuration = try speechConfigurationMessage(config)
+    let hints = options.languageHints.isEmpty ? nil : options.languageHints
+    let terms = options.vocabulary.isEmpty ? nil : options.vocabulary
+    let text = options.recognitionContext.isEmpty ? nil : options.recognitionContext
+    configuration = try speechConfigurationMessage(
+      Configuration(
+        model: modelID, sampleRate: sampleRate, languageHints: hints,
+        languageHintsStrict: hints != nil && strictLanguageHints ? true : nil,
+        context: terms == nil && text == nil ? nil : .init(terms: terms, text: text)))
   }
 
   mutating func receive(_ message: String) -> SpeechStreamEvent? {

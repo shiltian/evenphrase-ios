@@ -53,6 +53,10 @@
 		A1000000000000000000002C /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000023 /* InfoPlist.xcstrings */; };
 		A1000000000000000000002D /* ElevenLabsStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000024 /* ElevenLabsStream.swift */; };
 		A1000000000000000000002E /* ElevenLabsStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000024 /* ElevenLabsStream.swift */; };
+		A1000000000000000000002F /* DictationSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000025 /* DictationSession.swift */; };
+		A10000000000000000000030 /* DictationSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000025 /* DictationSession.swift */; };
+		A10000000000000000000031 /* DictationSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000026 /* DictationSessionTests.swift */; };
+		A10000000000000000000032 /* WebSocketSpeechStreamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000027 /* WebSocketSpeechStreamTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -142,6 +146,9 @@
 		A20000000000000000000022 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		A20000000000000000000023 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		A20000000000000000000024 /* ElevenLabsStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevenLabsStream.swift; sourceTree = "<group>"; };
+		A20000000000000000000025 /* DictationSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationSession.swift; sourceTree = "<group>"; };
+		A20000000000000000000026 /* DictationSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationSessionTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000027 /* WebSocketSpeechStreamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebSocketSpeechStreamTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -184,6 +191,7 @@
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000002 /* KeyboardViewController.swift */,
+				A20000000000000000000025 /* DictationSession.swift */,
 				A20000000000000000000019 /* DictationText.swift */,
 				A2000000000000000000001A /* DictationIssue.swift */,
 				A2000000000000000000000D /* DictationToolbar.swift */,
@@ -250,6 +258,8 @@
 			children = (
 				A2000000000000000000001E /* SpeechAdapterTests.swift */,
 				A2000000000000000000001F /* DictationInsertionTests.swift */,
+				A20000000000000000000026 /* DictationSessionTests.swift */,
+				A20000000000000000000027 /* WebSocketSpeechStreamTests.swift */,
 			);
 			path = EvenPhraseTests;
 			sourceTree = "<group>";
@@ -427,6 +437,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000002 /* KeyboardViewController.swift in Sources */,
+				A1000000000000000000002F /* DictationSession.swift in Sources */,
 				A10000000000000000000016 /* DictationText.swift in Sources */,
 				A10000000000000000000018 /* DictationIssue.swift in Sources */,
 				A10000000000000000000003 /* WebMicrophone.swift in Sources */,
@@ -465,6 +476,9 @@
 			files = (
 				A1000000000000000000001C /* SpeechAdapterTests.swift in Sources */,
 				A1000000000000000000001D /* DictationInsertionTests.swift in Sources */,
+				A10000000000000000000031 /* DictationSessionTests.swift in Sources */,
+				A10000000000000000000032 /* WebSocketSpeechStreamTests.swift in Sources */,
+				A10000000000000000000030 /* DictationSession.swift in Sources */,
 				A10000000000000000000017 /* DictationText.swift in Sources */,
 				A1000000000000000000001E /* VoiceSettings.swift in Sources */,
 				A1000000000000000000001F /* SpeechCatalog.swift in Sources */,
@@ -543,7 +557,7 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -588,7 +602,7 @@
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;

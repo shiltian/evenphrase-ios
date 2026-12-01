@@ -8,16 +8,20 @@ final class EvenPhraseUITests: XCTestCase {
   private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   private let host = XCUIApplication(bundleIdentifier: "me.tianshilei.evenphrase.testhost")
 
-  override func setUp() {
-    super.setUp()
+  override func setUp() async throws {
+    try await super.setUp()
     continueAfterFailure = false
-    companion.launchArguments = ["--simulate-speech"]
+    await MainActor.run {
+      companion.launchArguments = ["--simulate-speech"]
+    }
   }
 
-  override func tearDown() {
-    companion.launchArguments = []
-    companion.launch()
-    super.tearDown()
+  override func tearDown() async throws {
+    await MainActor.run {
+      companion.launchArguments = []
+      companion.launch()
+    }
+    try await super.tearDown()
   }
 
   func testTypingSwitchesApplyWithoutFullAccess() {
@@ -56,6 +60,58 @@ final class EvenPhraseUITests: XCTestCase {
       typingKey("Space").doubleTap()
       XCTAssertEqual(input.value as? String, word + (enabled ? ". " : "  "))
     }
+  }
+
+  func testNumberPadsFollowTheFocusedFieldWithoutFullAccess() {
+    enableKeyboard(fullAccess: false)
+    let text = openHostField()
+    let letter = host.keys.matching(NSPredicate(format: "label ==[c] %@", "a")).firstMatch
+    let mic = host.buttons["keyboard-microphone"]
+    XCTAssertTrue(letter.exists, host.debugDescription)
+
+    let wholeNumber = host.textFields["host-whole-number"]
+    wholeNumber.tap()
+    let one = typingKey("1")
+    let backspace = typingKey("Backspace")
+    XCTAssertFalse(mic.exists, host.debugDescription)
+    XCTAssertFalse(host.buttons["keyboard-menu"].exists)
+    XCTAssertFalse(letter.exists, host.debugDescription)
+    XCTAssertLessThan(one.frame.midY, typingKey("4").frame.midY)
+    XCTAssertLessThan(typingKey("4").frame.midY, typingKey("7").frame.midY)
+    XCTAssertFalse(host.keys["."].exists)
+    XCTAssertFalse(host.keys[","].exists)
+    one.tap()
+    typingKey("2").tap()
+    backspace.tap()
+    XCTAssertEqual(wholeNumber.value as? String, "1")
+    attachScreen("Whole number keypad")
+    XCTAssertEqual(typingKey("0").frame.midX, typingKey("8").frame.midX, accuracy: 1)
+    XCTAssertEqual(backspace.frame.midX, typingKey("9").frame.midX, accuracy: 1)
+
+    let decimal = host.textFields["host-decimal-number"]
+    decimal.tap()
+    let separator = Locale.current.decimalSeparator ?? "."
+    let decimalKey = typingKey(separator)
+    XCTAssertEqual(decimalKey.frame.midX, typingKey("7").frame.midX, accuracy: 1)
+    typingKey("2").tap()
+    decimalKey.tap()
+    typingKey("5").tap()
+    XCTAssertEqual(decimal.value as? String, "2\(separator)5")
+    XCTAssertFalse(letter.exists)
+    XCTAssertFalse(mic.exists)
+    attachScreen("Decimal keypad")
+
+    let asciiNumber = host.textFields["host-ascii-number"]
+    asciiNumber.tap()
+    typingKey("0").tap()
+    XCTAssertEqual(asciiNumber.value as? String, "0")
+    XCTAssertFalse(host.keys[separator].exists, host.debugDescription)
+    XCTAssertFalse(letter.exists)
+    XCTAssertFalse(mic.exists)
+
+    text.tap()
+    typeTestLetter(into: text)
+    XCTAssertTrue(mic.exists, host.debugDescription)
   }
 
   func testStoredAPIKeyUsesOneEditableField() {
@@ -200,7 +256,7 @@ final class EvenPhraseUITests: XCTestCase {
     let previousText = input.value as? String
     mic.tap()
     waitUntilStreaming(status)
-    host.buttons["keyboard-menu"].tap()
+    host.buttons["keyboard-cancel"].tap()
     waitFor(NSPredicate(format: "enabled == true"), on: mic, timeout: 4)
     XCTAssertEqual(input.value as? String, previousText)
 
@@ -353,6 +409,23 @@ final class EvenPhraseUITests: XCTestCase {
     chooseSpeechLanguages([])
     setSwitch("keyboard-audio-level", enabled: true)
     verifyStreamingInPlace(provider: "ElevenLabs")
+
+    let input = host.textFields["host-input"]
+    let previousText = input.value as? String
+    let mic = host.buttons["keyboard-microphone"]
+    waitFor(NSPredicate(format: "enabled == true"), on: mic, timeout: 4)
+    mic.tap()
+    waitUntilStreaming(host.staticTexts["dictation-status"])
+
+    let wholeNumber = host.textFields["host-whole-number"]
+    wholeNumber.tap()
+    _ = typingKey("1")
+    XCTAssertFalse(mic.exists, host.debugDescription)
+    XCTAssertEqual(wholeNumber.value as? String, "Whole number")
+
+    input.tap()
+    waitFor(NSPredicate(format: "label == %@ AND enabled == true", "Dictate"), on: mic, timeout: 5)
+    XCTAssertEqual(input.value as? String, previousText)
   }
 
   private func verifyStreamingInPlace(provider: String) {

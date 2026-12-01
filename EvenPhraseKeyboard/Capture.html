@@ -119,12 +119,12 @@ registerProcessor("pcm-capture", PCMCapture);
         post({ kind: "error", id, error });
     }
 
-    async function start(id, sampleRate) {
+    async function start(id, sampleRate, watchdogMilliseconds) {
         if (capture !== null || closing !== null) return;
 
         const run = { id, events: new AbortController() };
         capture = run;
-        run.deadline = setTimeout(() => fail(id, "RecordingTimeout"), 125000);
+        run.deadline = setTimeout(() => fail(id, "RecordingTimeout"), watchdogMilliseconds);
 
         try {
             if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {

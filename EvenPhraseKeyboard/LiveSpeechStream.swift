@@ -84,15 +84,14 @@ extension SpeechSocketSession {
     switch status {
     case 401, 403: .failed(.rejectedKey(provider))
     case 402: .failed(.billing(provider))
-    case 429: .failed(.message(String(localized: "\(provider.title) usage limit reached")))
-    default:
-      .failed(.message(String(localized: "\(provider.title) couldn’t transcribe this audio")))
+    case 429: .failed(.usageLimit(provider))
+    default: .failed(.transcriptionFailed(provider))
     }
   }
 }
 
 @MainActor
-private final class WebSocketSpeechStream: LiveSpeechStream {
+final class WebSocketSpeechStream: LiveSpeechStream {
   private enum State {
     case streaming, draining, waitingForFinal, closed
   }
@@ -102,8 +101,8 @@ private final class WebSocketSpeechStream: LiveSpeechStream {
     configuration.urlCache = nil
     configuration.urlCredentialStorage = nil
     configuration.httpShouldSetCookies = false
-    configuration.timeoutIntervalForRequest = 140
-    configuration.timeoutIntervalForResource = 140
+    configuration.timeoutIntervalForRequest = DictationTimeout.transport
+    configuration.timeoutIntervalForResource = DictationTimeout.transport
     return URLSession(
       configuration: configuration, delegate: DirectProviderConnection(), delegateQueue: nil)
   }()
@@ -120,27 +119,38 @@ private final class WebSocketSpeechStream: LiveSpeechStream {
   private var sending: Task<Void, Never>?
   private var receiving: Task<Void, Never>?
 
-  init(
+  convenience init(
     session: any SpeechSocketSession,
     sampleRate: Int,
     simulate: Bool,
     receive: @escaping (SpeechStreamEvent) -> Void
   ) {
-    self.session = session
-    pendingConfiguration = session.configuration
-    bufferLimit = sampleRate * MemoryLayout<Int16>.size * 3
-    receiveEvent = receive
-
     #if DEBUG && targetEnvironment(simulator)
       if simulate {
-        socket = SimulatedSpeechSocket(provider: session.provider, request: session.request)
+        self.init(
+          session: session, sampleRate: sampleRate,
+          socket: SimulatedSpeechSocket(provider: session.provider, request: session.request),
+          receive: receive)
         return
       }
     #endif
 
     let task = Self.network.webSocketTask(with: session.request)
     task.maximumMessageSize = 1_048_576
-    socket = task
+    self.init(session: session, sampleRate: sampleRate, socket: task, receive: receive)
+  }
+
+  init(
+    session: any SpeechSocketSession,
+    sampleRate: Int,
+    socket: any SpeechSocket,
+    receive: @escaping (SpeechStreamEvent) -> Void
+  ) {
+    self.session = session
+    self.socket = socket
+    pendingConfiguration = session.configuration
+    bufferLimit = sampleRate * MemoryLayout<Int16>.size * 3
+    receiveEvent = receive
   }
 
   func connect() {
@@ -162,7 +172,7 @@ private final class WebSocketSpeechStream: LiveSpeechStream {
   func append(_ audio: Data) {
     guard state == .streaming, !audio.isEmpty else { return }
     guard pendingBytes + audio.count <= bufferLimit else {
-      complete(.failed(.message(String(localized: "Connection too slow. Tap to retry."))))
+      complete(.failed(.connectionTooSlow))
       return
     }
     pendingAudio.append(audio)
@@ -241,15 +251,12 @@ private final class WebSocketSpeechStream: LiveSpeechStream {
   }
 
   private func connectionFailed() {
-    let task = socket as? URLSessionWebSocketTask
-    let response = task?.response as? HTTPURLResponse
-    switch response?.statusCode {
+    let status = (socket.response as? HTTPURLResponse)?.statusCode
+    switch status {
     case 401, 402, 403, 429:
-      complete(session.failure(status: response?.statusCode))
+      complete(session.failure(status: status))
     default:
-      complete(
-        .failed(
-          .message(String(localized: "\(session.provider.title) disconnected. Tap to retry."))))
+      complete(.failed(.disconnected(session.provider)))
     }
   }
 
@@ -262,6 +269,7 @@ private final class WebSocketSpeechStream: LiveSpeechStream {
 
 @MainActor
 protocol SpeechSocket: AnyObject {
+  var response: URLResponse? { get }
   func resume()
   func send(_ message: SpeechMessage) async throws
   func receive() async throws -> SpeechMessage
@@ -282,7 +290,7 @@ private final class DirectProviderConnection: NSObject, URLSessionTaskDelegate, 
   }
 }
 
-func speechConfigurationMessage(_ configuration: [String: Any]) throws -> SpeechMessage {
-  let data = try JSONSerialization.data(withJSONObject: configuration)
+func speechConfigurationMessage(_ configuration: some Encodable) throws -> SpeechMessage {
+  let data = try JSONEncoder().encode(configuration)
   return .string(String(decoding: data, as: UTF8.self))
 }

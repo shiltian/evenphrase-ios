@@ -3,6 +3,7 @@
 
   @MainActor
   final class SimulatedSpeechSocket: SpeechSocket {
+    let response: URLResponse? = nil
     private let stream = AsyncStream<SpeechMessage>.makeStream()
     private lazy var iterator = stream.stream.makeAsyncIterator()
     private let provider: SpeechProvider
@@ -171,7 +172,7 @@
 
     func receive() async throws -> SpeechMessage {
       var next = iterator
-      let message = await next.next()
+      let message = await next.next(isolation: #isolation)
       iterator = next
       guard let message else { throw URLError(.networkConnectionLost) }
       return message

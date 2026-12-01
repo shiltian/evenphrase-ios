@@ -12,7 +12,7 @@ EvenPhrase is a bring-your-own-key dictation keyboard for iOS. Tap the microphon
 - Set preferred speech languages and vocabulary hints once for all models. Each model uses the languages it supports and falls back to Auto-detect when no hints apply.
 - Turn on live transcript preview and configure the audio meter, key sounds, and haptics.
 - Use the app and dictation controls in English, Simplified Chinese, or Spanish. Choose speech languages separately.
-- Type with the English QWERTY layout offline, including with Full Access disabled.
+- Type offline with English QWERTY and dedicated keypads for number fields, including with Full Access disabled.
 
 ## Build from source
 
@@ -40,10 +40,10 @@ EvenPhrase sends audio and configured speech hints directly to the provider you 
 | [EvenPhrase](EvenPhrase) | SwiftUI setup and settings app |
 | [EvenPhraseKeyboard](EvenPhraseKeyboard) | Keyboard, microphone capture, and speech adapters |
 | [Shared](Shared) | Model catalog, settings, and Keychain storage |
-| [EvenPhraseTests](EvenPhraseTests) | Unit tests for speech requests and transcript handling |
+| [EvenPhraseTests](EvenPhraseTests) | Unit tests for speech requests, streaming, and dictation sessions |
 | [EvenPhraseUITests](EvenPhraseUITests) | Integration tests with a separate test host |
 
-Run **Product → Test** on an iOS simulator. Unit tests check the requests built from saved settings. Integration tests exercise typing, capture, preview, insertion, cancellation, and menu navigation with simulated provider responses. Live dictation requires a provider API key.
+Run **Product → Test** on an iOS simulator. Unit tests cover provider requests, streaming, and the dictation lifecycle. Integration tests exercise typing, capture, preview, insertion, cancellation, and menus using fixture keys and simulated provider responses. GitHub Actions builds the **EvenPhrase** scheme, runs the unit tests, and checks Swift formatting.
 
 ## License
 

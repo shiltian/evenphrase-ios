@@ -56,7 +56,7 @@ struct DictationToolbarView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Cancel dictation")
-        .accessibilityIdentifier("keyboard-menu")
+        .accessibilityIdentifier("keyboard-cancel")
       }
 
       DictationFeedbackView(toolbar: toolbar)

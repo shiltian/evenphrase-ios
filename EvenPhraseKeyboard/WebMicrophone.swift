@@ -114,14 +114,17 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
     guard pageReady, !requestedStart, !stopping, let id = activeSession else { return }
     requestedStart = true
     view.callAsyncJavaScript(
-      "await window.voiceCapture.start(id, sampleRate)",
-      arguments: ["id": id.uuidString, "sampleRate": preferredSampleRate ?? 0],
+      "await window.voiceCapture.start(id, sampleRate, watchdogMilliseconds)",
+      arguments: [
+        "id": id.uuidString, "sampleRate": preferredSampleRate ?? 0,
+        "watchdogMilliseconds": DictationTimeout.captureWatchdogMilliseconds,
+      ],
       in: nil,
       in: .page
     ) { [weak self] result in
       guard let self, self.activeSession == id else { return }
       if case .failure = result, !self.stopping {
-        self.receive(.failed(.message(String(localized: "Microphone unavailable. Tap to retry."))))
+        self.receive(.failed(.microphoneUnavailable))
       }
     }
   }
@@ -156,7 +159,7 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
     pageReady = false
     pageFailed = true
     if activeSession != nil, !stopping {
-      receive(.failed(.message(String(localized: "Microphone unavailable. Tap to retry."))))
+      receive(.failed(.microphoneUnavailable))
     }
   }
 
@@ -191,7 +194,7 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
       guard let sampleRate = body["sampleRate"] as? Int,
         (8_000...192_000).contains(sampleRate)
       else {
-        receive(.failed(.message(String(localized: "Unsupported microphone format"))))
+        receive(.failed(.unsupportedMicrophoneFormat))
         return
       }
       receive(.format(sampleRate: sampleRate))
@@ -200,7 +203,7 @@ final class WebMicrophone: NSObject, WKNavigationDelegate, WKUIDelegate {
       case "NotAllowedError": receive(.failed(.microphonePermission))
       case "CaptureInterrupted": receive(.failed(.microphoneInterrupted))
       default:
-        receive(.failed(.message(String(localized: "Microphone unavailable. Tap to retry."))))
+        receive(.failed(.microphoneUnavailable))
       }
     case "pcm":
       if let encoded = body["encoded"] as? String { receivePacket(encoded) }

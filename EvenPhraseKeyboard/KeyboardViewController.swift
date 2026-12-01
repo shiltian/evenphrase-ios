@@ -1,59 +1,15 @@
 import KeyboardKit
-import OSLog
 import SwiftUI
 import UIKit
 
 @MainActor
 final class KeyboardViewController: KeyboardInputViewController {
-  private struct InsertionTarget: Equatable {
-    let document: UUID
-    let before: String?
-    let selection: String?
-    let after: String?
-  }
-
-  private final class Dictation {
-    let id = UUID()
-    let target: InsertionTarget
-    let model: SpeechModel
-    let options: DictationOptions
-    let simulate: Bool
-    let tappedAt: ContinuousClock.Instant
-    var apiKey: String?
-    var stream: (any LiveSpeechStream)?
-    var sampleRate = 0
-    var frameCount = 0
-    var lastFrameAt: ContinuousClock.Instant?
-    var displayedRecordingSecond: Int?
-    var sending = false
-    var finishing = false
-    var drained = false
-    var stoppedAt: ContinuousClock.Instant?
-
-    init(
-      target: InsertionTarget, model: SpeechModel, options: DictationOptions, apiKey: String,
-      simulate: Bool,
-      tappedAt: ContinuousClock.Instant
-    ) {
-      self.target = target
-      self.model = model
-      self.options = options
-      self.apiKey = apiKey
-      self.simulate = simulate
-      self.tappedAt = tappedAt
-    }
-  }
-
   private let toolbar = DictationToolbar()
   private let settings = VoiceSettings()
-  #if DEBUG
-    private let timingLog = Logger(
-      subsystem: "me.tianshilei.evenphrase.keyboard", category: "DictationTiming")
-  #endif
   private var visible = false
+  private var wasOnNumberPad = false
   private var microphone: WebMicrophone?
-  private var dictation: Dictation?
-  private var deadline: Task<Void, Never>?
+  private var dictation: DictationSession?
   private var microphoneCloseDeadline: Task<Void, Never>?
   private var notice: DictationIssue?
   private var showsAudioLevel = true
@@ -69,8 +25,9 @@ final class KeyboardViewController: KeyboardInputViewController {
 
   override func viewWillSetupKeyboardView() {
     setupKeyboardView { [toolbar] controller in
-      EnglishKeyboardView(
+      EvenPhraseKeyboardView(
         context: controller.state.keyboardContext,
+        document: controller.state.controllerContext,
         services: controller.services,
         toolbar: toolbar
       )
@@ -97,6 +54,7 @@ final class KeyboardViewController: KeyboardInputViewController {
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
     visible = true
+    wasOnNumberPad = !supportsDictation
     notice = nil
     showIdle()
   }
@@ -158,20 +116,28 @@ final class KeyboardViewController: KeyboardInputViewController {
 
   override func textDidChange(_ textInput: (any UITextInput)?) {
     super.textDidChange(textInput)
-    guard visible else { return }
-    checkInputTarget()
+    inputTargetDidChange()
   }
 
   override func selectionDidChange(_ textInput: (any UITextInput)?) {
     super.selectionDidChange(textInput)
-    guard visible else { return }
-    checkInputTarget()
+    inputTargetDidChange()
   }
 
-  private var insertionTarget: InsertionTarget? {
+  private func inputTargetDidChange() {
+    guard visible else { return }
+    let onNumberPad = !supportsDictation
+    let movedToText = wasOnNumberPad && !onNumberPad
+    wasOnNumberPad = onNumberPad
+    dictation?.checkTarget()
+    if movedToText, microphone == nil { showIdle() }
+  }
+
+  private var insertionTarget: DictationSession.Target? {
+    guard visible, hasFullAccess, supportsDictation else { return nil }
     let proxy = textDocumentProxy
     guard let document = EvenPhraseDocumentIdentifier(proxy) as UUID? else { return nil }
-    return InsertionTarget(
+    return DictationSession.Target(
       document: document,
       before: proxy.documentContextBeforeInput,
       selection: proxy.selectedText,
@@ -179,12 +145,8 @@ final class KeyboardViewController: KeyboardInputViewController {
     )
   }
 
-  private func checkInputTarget() {
-    if let dictation, !isCurrentTarget(dictation) { endDictation() }
-  }
-
-  private func isCurrentTarget(_ dictation: Dictation) -> Bool {
-    visible && hasFullAccess && dictation.target == insertionTarget
+  private var supportsDictation: Bool {
+    textDocumentProxy.keyboardType?.isNumberPad != true
   }
 
   private func showIdle() {
@@ -206,7 +168,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     toolbar.audioLevels.removeAll()
     toolbar.languages =
       hasFullAccess ? .init(model: model, preferred: settings.preferredLanguages) : nil
-    if enabled, setupIssue == nil, microphone == nil { prepareMicrophone() }
+    if enabled, setupIssue == nil, supportsDictation, microphone == nil { prepareMicrophone() }
   }
 
   private func readAPIKey(for provider: SpeechProvider) -> Result<String, DictationIssue> {
@@ -230,7 +192,7 @@ final class KeyboardViewController: KeyboardInputViewController {
       }
       notice = nil
     } catch {
-      notice = .message(String(localized: "Couldn’t save languages"))
+      notice = .languageSaveFailed
     }
     showIdle()
   }
@@ -251,17 +213,18 @@ final class KeyboardViewController: KeyboardInputViewController {
   }
 
   private func micTapped() {
+    guard supportsDictation else {
+      endDictation()
+      return
+    }
     if let dictation {
-      if toolbar.phase == .starting {
-        endDictation()
-      } else {
-        tapHaptic()
-        stopDictation(dictation)
-      }
+      if toolbar.phase == .listening { tapHaptic() }
+      dictation.stop()
       return
     }
     guard visible, hasFullAccess, microphoneCloseDeadline == nil else { return }
-    let tappedAt = ContinuousClock.now
+    let clock = DictationClock.continuous
+    let tappedAt = clock.now
     let model = settings.speechSelection.model
     guard let target = insertionTarget,
       case .success(let apiKey) = readAPIKey(for: model.provider)
@@ -271,184 +234,91 @@ final class KeyboardViewController: KeyboardInputViewController {
     }
     if microphone == nil { prepareMicrophone() }
 
-    let started = Dictation(
+    let session = DictationSession(
       target: target, model: model, options: settings.dictationOptions(for: model),
-      apiKey: apiKey, simulate: settings.usesSimulatedSpeech, tappedAt: tappedAt
-    )
-    dictation = started
+      apiKey: apiKey, simulate: settings.usesSimulatedSpeech, tappedAt: tappedAt, clock: clock,
+      currentTarget: { [weak self] in self?.insertionTarget },
+      receive: { [weak self] session, event in self?.receive(event, from: session) })
+    dictation = session
     notice = nil
     toolbar.phase = .starting
     toolbar.status = String(localized: "Starting microphone…")
-    microphone?.start(started.id, preferredSampleRate: model.preferredSampleRate)
-
-    let id = started.id
-    deadline = Task { [weak self] in
-      do {
-        while !Task.isCancelled {
-          try await Task.sleep(for: .seconds(1))
-          guard let self, let active = self.dictation, active.id == id else { return }
-          let now = ContinuousClock.now
-          let duration = active.tappedAt.duration(to: now)
-          if let lastFrameAt = active.lastFrameAt {
-            if lastFrameAt.duration(to: now) >= .seconds(2) {
-              self.endDictation(.microphoneInterrupted)
-              return
-            }
-          } else if duration >= .seconds(6) {
-            self.endDictation(
-              .message(String(localized: "Microphone did not start. Tap to retry.")))
-            return
-          }
-          if duration >= .seconds(120) {
-            self.stopDictation(active)
-            return
-          }
-        }
-      } catch {}
-    }
+    microphone?.start(session.id, preferredSampleRate: model.preferredSampleRate)
+    session.start()
   }
 
   private func capture(_ event: WebMicrophone.Event) {
-    guard let active = dictation else { return }
+    guard let dictation else { return }
     guard visible, hasFullAccess else {
-      endDictation()
+      dictation.cancel()
       return
     }
     switch event {
     case .format(let sampleRate):
-      guard let apiKey = active.apiKey else { return }
-      active.sampleRate = sampleRate
-      let id = active.id
-      active.apiKey = nil
-      do {
-        let stream = try SpeechStreamFactory.make(
-          model: active.model, apiKey: apiKey, options: active.options,
-          sampleRate: sampleRate, simulate: active.simulate
-        ) { [weak self] event in self?.receiveSpeechEvent(event, id: id) }
-        active.stream = stream
-        stream.connect()
-      } catch {
-        endDictation(.message(error.localizedDescription))
-      }
+      dictation.acceptFormat(sampleRate: sampleRate)
     case .samples(let audio, let peak):
-      guard let stream = active.stream else { return }
-      active.frameCount += audio.count / MemoryLayout<Int16>.size
-      active.lastFrameAt = .now
-      if !active.finishing {
-        if toolbar.phase == .starting {
-          toolbar.phase = .listening
-          toolbar.status = String(localized: "Listening · Connecting")
-          tapHaptic()
-          #if DEBUG
-            let elapsed = active.tappedAt.duration(to: .now)
-            timingLog.debug("Tap to first PCM: \(elapsed.description, privacy: .public)")
-          #endif
-        }
-        showRecording(active)
-        if showsAudioLevel {
-          toolbar.appendAudioLevel(min(1, Float(peak) / 16_384))
-        }
-      }
-      stream.append(audio)
+      dictation.appendAudio(audio, peak: peak)
     case .drained:
-      guard active.finishing else { return }
-      active.drained = true
-      if active.frameCount > 0 {
-        active.stream?.finish()
-      } else {
-        endDictation(.message(String(localized: "No speech recognized")))
-      }
+      dictation.microphoneDrained()
     case .failed(let issue):
-      endDictation(issue)
+      dictation.cancel(issue)
     }
   }
 
-  private func showRecording(_ active: Dictation) {
-    guard active.sending else { return }
-    let seconds = active.frameCount / active.sampleRate
-    guard active.displayedRecordingSecond != seconds else { return }
-    active.displayedRecordingSecond = seconds
-    let elapsed = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
-    toolbar.status = String(localized: "Listening · \(elapsed)", comment: "Elapsed dictation time.")
-  }
-
-  private func receiveSpeechEvent(_ event: SpeechStreamEvent, id: UUID) {
-    guard let active = dictation, active.id == id else { return }
+  private func receive(_ event: DictationSession.Event, from session: DictationSession) {
+    guard dictation === session else { return }
     switch event {
-    case .sendingAudio:
-      active.sending = true
-      if !active.finishing { showRecording(active) }
+    case .listening:
+      toolbar.phase = .listening
+      toolbar.status = String(localized: "Listening · Connecting")
+      tapHaptic()
+    case .elapsedSeconds(let seconds):
+      let elapsed = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
+      toolbar.status = String(
+        localized: "Listening · \(elapsed)", comment: "Elapsed dictation time.")
+    case .audioLevel(let level):
+      if showsAudioLevel { toolbar.appendAudioLevel(level) }
     case .preview(let text):
-      if !active.finishing, active.options.livePreview, isCurrentTarget(active) {
-        toolbar.preview = text.trimmingCharacters(in: .whitespacesAndNewlines)
+      toolbar.preview = text
+    case .finishing:
+      toolbar.phase = .finishing
+      toolbar.preview = nil
+      toolbar.microphoneEnabled = false
+      toolbar.audioLevels.removeAll()
+      toolbar.status = String(localized: "Transcribing…")
+      stopMicrophone(session.id, drain: true)
+    case .ended(let outcome, let stopCapture):
+      dictation = nil
+      toolbar.preview = nil
+      if stopCapture { stopMicrophone(session.id, drain: false) }
+      notice = nil
+      switch outcome {
+      case .failed(let issue):
+        notice = issue
+      case .transcript(let transcript):
+        let target = session.target
+        let insertion =
+          (textDocumentProxy.keyboardType ?? .default) == .default
+          ? DictationText.forInsertion(
+            transcript, before: target.before, after: target.after, selection: target.selection)
+          : transcript
+        textDocumentProxy.insertText(insertion)
+        session.didInsertTranscript()
+      case .cancelled:
+        break
       }
-    case .transcript(let text):
-      guard isCurrentTarget(active) else {
-        endDictation()
-        return
-      }
-      guard !text.isEmpty else {
-        endDictation(.message(String(localized: "No speech recognized")))
-        return
-      }
-      let insertion =
-        (textDocumentProxy.keyboardType ?? .default) == .default
-        ? DictationText.forInsertion(
-          text, before: active.target.before, after: active.target.after,
-          selection: active.target.selection
-        )
-        : text
-      endDictation()
-      textDocumentProxy.insertText(insertion)
-      #if DEBUG
-        if let stoppedAt = active.stoppedAt {
-          let elapsed = stoppedAt.duration(to: .now)
-          timingLog.debug("Stop to insertion: \(elapsed.description, privacy: .public)")
-        }
-      #endif
-    case .failed(let issue):
-      endDictation(issue)
+      showIdle()
     }
   }
 
-  private func stopDictation(_ active: Dictation) {
-    guard !active.finishing else { return }
-    active.finishing = true
-    active.stoppedAt = .now
-    toolbar.phase = .finishing
-    toolbar.preview = nil
-    toolbar.microphoneEnabled = false
-    toolbar.audioLevels.removeAll()
-    toolbar.status = String(localized: "Transcribing…")
-    deadline?.cancel()
-    let id = active.id
-    deadline = Task { [weak self] in
-      do {
-        try await Task.sleep(for: .seconds(8))
-        if self?.dictation?.id == id {
-          self?.endDictation(.message(String(localized: "Transcription timed out. Tap to retry.")))
-        }
-      } catch {}
-    }
-    stopMicrophone(id, drain: true)
-  }
-
-  private func endDictation(_ issue: DictationIssue? = nil) {
-    guard let active = dictation else { return }
-    dictation = nil
-    toolbar.preview = nil
-    notice = issue
-    deadline?.cancel()
-    deadline = nil
-    active.stream?.cancel()
-    if !active.finishing { stopMicrophone(active.id, drain: false) }
-    showIdle()
+  private func endDictation() {
+    dictation?.cancel()
   }
 
   private func stopMicrophone(_ id: UUID, drain: Bool) {
     guard let microphone, microphoneCloseDeadline == nil else { return }
     microphoneCloseDeadline = Task { [weak self, weak microphone] in
-      do { try await Task.sleep(for: .seconds(3)) } catch { return }
+      do { try await Task.sleep(for: DictationTimeout.microphoneClose) } catch { return }
       guard let microphone else { return }
       self?.microphoneDidStop(microphone, session: id, closed: false)
     }
@@ -466,8 +336,8 @@ final class KeyboardViewController: KeyboardInputViewController {
       microphone.invalidate()
       self.microphone = nil
     }
-    if let active = dictation, active.id == id, !active.drained {
-      endDictation(.message(String(localized: "Microphone did not stop. Tap to retry.")))
+    if let dictation, dictation.id == id {
+      dictation.microphoneDidStop()
     } else {
       showIdle()
     }
@@ -486,12 +356,22 @@ final class KeyboardViewController: KeyboardInputViewController {
   }
 }
 
-private struct EnglishKeyboardView: View {
+private struct EvenPhraseKeyboardView: View {
   @ObservedObject var context: KeyboardContext
+  @ObservedObject var document: KeyboardControllerContext
   let services: KeyboardServices
   let toolbar: DictationToolbar
 
   var body: some View {
+    if let type = document.textDocumentProxy.keyboardType, type.isNumberPad {
+      numberPad(
+        decimalSeparator: type == .decimalPad ? Locale.current.decimalSeparator ?? "." : nil)
+    } else {
+      standardKeyboard
+    }
+  }
+
+  private var standardKeyboard: some View {
     KeyboardView(
       layout: layout,
       services: services,
@@ -514,5 +394,60 @@ private struct EnglishKeyboardView: View {
       }
     }
     return layout
+  }
+
+  private func numberPad(decimalSeparator: String?) -> some View {
+    let actions: KeyboardAction.Row =
+      .init(characters: "123456789") + [
+        decimalSeparator.map(KeyboardAction.character) ?? .none, .character("0"), .backspace,
+      ]
+    let keySpacing: CGFloat = 8
+    let keyHeight = KeyboardLayoutConfiguration.standard(for: context).rowHeight - keySpacing
+    let column = GridItem(.flexible(minimum: 0), spacing: keySpacing)
+    return VStack(spacing: 0) {
+      LazyVGrid(columns: [column, column, column], spacing: keySpacing) {
+        ForEach(actions, id: \.self) { action in
+          Group {
+            if action == .none {
+              Color.clear.accessibilityHidden(true)
+            } else {
+              Keyboard.Button(
+                action: action,
+                actionHandler: services.actionHandler,
+                repeatTimer: services.repeatGestureTimer,
+                calloutContext: nil
+              ) { content in
+                content.frame(maxWidth: .infinity, maxHeight: .infinity)
+              }
+            }
+          }
+          .frame(height: keyHeight)
+        }
+      }
+      .keyboardButtonStyle { parameters in
+        var style = parameters.standardStyle()
+        style.cornerRadius = 18
+        return style
+      }
+      .padding(.vertical, keySpacing / 2)
+
+      if context.needsInputModeSwitchKey {
+        Keyboard.NextKeyboardButton {
+          Keyboard.ButtonContent(action: .nextKeyboard)
+            .frame(width: 44, height: 44)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }
+    .padding(.horizontal, 6)
+  }
+}
+
+extension UIKeyboardType {
+  fileprivate var isNumberPad: Bool {
+    switch self {
+    case .numberPad, .asciiCapableNumberPad, .decimalPad: true
+    default: false
+    }
   }
 }

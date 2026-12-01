@@ -1,12 +1,66 @@
 import Foundation
 
 struct OpenAIStream: SpeechSocketSession {
-  private enum SetupError: LocalizedError {
-    case unsupportedSampleRate
-
-    var errorDescription: String? {
-      String(localized: "OpenAI transcription requires 24 kHz microphone audio.")
+  private struct SessionUpdate: Encodable {
+    struct Session: Encodable {
+      let type = "transcription"
+      let audio: Audio
     }
+
+    struct Audio: Encodable {
+      let input: AudioInput
+    }
+
+    struct AudioInput: Encodable {
+      struct Format: Encodable {
+        let type = "audio/pcm"
+        let rate: Int
+      }
+
+      struct Transcription: Encodable {
+        let model: String
+        let languages: [String]?
+        let keywords: [String]?
+        let prompt: String?
+        let delay: String?
+      }
+
+      struct NoiseReduction: Encodable {
+        let type: String
+        let strength: Double
+      }
+
+      let format: Format
+      let transcription: Transcription
+      let noiseReduction: OpenAINoiseReduction
+      let noiseReductionStrength: Double
+
+      enum CodingKeys: String, CodingKey {
+        case format, transcription
+        case turnDetection = "turn_detection"
+        case noiseReduction = "noise_reduction"
+      }
+
+      func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(format, forKey: .format)
+        try container.encode(transcription, forKey: .transcription)
+        try container.encodeNil(forKey: .turnDetection)
+        switch noiseReduction {
+        case .automatic:
+          break
+        case .off:
+          try container.encodeNil(forKey: .noiseReduction)
+        case .nearField, .farField:
+          try container.encode(
+            NoiseReduction(type: noiseReduction.rawValue, strength: noiseReductionStrength),
+            forKey: .noiseReduction)
+        }
+      }
+    }
+
+    let type = "session.update"
+    let session: Session
   }
 
   private struct Response: Decodable {
@@ -44,7 +98,7 @@ struct OpenAIStream: SpeechSocketSession {
     delay: OpenAITranscriptionDelay, noiseReduction: OpenAINoiseReduction,
     noiseReductionStrength: Double
   ) throws {
-    guard sampleRate == 24_000 else { throw SetupError.unsupportedSampleRate }
+    guard sampleRate == 24_000 else { throw DictationIssue.openAIRequires24kHz }
     livePreview = options.livePreview
 
     var request = URLRequest(
@@ -52,28 +106,17 @@ struct OpenAIStream: SpeechSocketSession {
     request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
     self.request = request
 
-    var transcription: [String: Any] = ["model": modelID]
-    if !options.languageHints.isEmpty { transcription["languages"] = options.languageHints }
-    if !options.vocabulary.isEmpty { transcription["keywords"] = options.vocabulary }
-    if !options.recognitionContext.isEmpty { transcription["prompt"] = options.recognitionContext }
-    if delay != .automatic { transcription["delay"] = delay.rawValue }
-    var input: [String: Any] = [
-      "format": ["type": "audio/pcm", "rate": sampleRate],
-      "transcription": transcription,
-      "turn_detection": NSNull(),
-    ]
-    switch noiseReduction {
-    case .automatic: break
-    case .off: input["noise_reduction"] = NSNull()
-    case .nearField, .farField:
-      input["noise_reduction"] = [
-        "type": noiseReduction.rawValue, "strength": noiseReductionStrength,
-      ]
-    }
-    configuration = try speechConfigurationMessage([
-      "type": "session.update",
-      "session": ["type": "transcription", "audio": ["input": input]],
-    ])
+    let input = SessionUpdate.AudioInput(
+      format: .init(rate: sampleRate),
+      transcription: .init(
+        model: modelID,
+        languages: options.languageHints.isEmpty ? nil : options.languageHints,
+        keywords: options.vocabulary.isEmpty ? nil : options.vocabulary,
+        prompt: options.recognitionContext.isEmpty ? nil : options.recognitionContext,
+        delay: delay == .automatic ? nil : delay.rawValue),
+      noiseReduction: noiseReduction, noiseReductionStrength: noiseReductionStrength)
+    configuration = try speechConfigurationMessage(
+      SessionUpdate(session: .init(audio: .init(input: input))))
   }
 
   func audioMessage(_ pcm: Data) -> SpeechMessage {

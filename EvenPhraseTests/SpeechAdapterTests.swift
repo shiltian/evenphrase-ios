@@ -8,7 +8,7 @@ final class SpeechAdapterTests: XCTestCase {
   private lazy var settings = VoiceSettings(defaults: defaults)
 
   override func tearDown() {
-    defaults?.removePersistentDomain(forName: suiteName)
+    UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
     super.tearDown()
   }
 
@@ -232,6 +232,27 @@ final class SpeechAdapterTests: XCTestCase {
     XCTAssertEqual(noiseReduction["strength"] as? Double, 0.6)
     XCTAssertEqual(
       try json(session.finishMessage())["type"] as? String, "input_audio_buffer.commit")
+  }
+
+  func testOpenAIConfigurationDistinguishesAutomaticAndDisabledNoiseReduction() throws {
+    let model = SpeechSelection(provider: .openAI).model
+
+    func audioInput() throws -> [String: Any] {
+      let session = try makeSession(for: model, sampleRate: 24_000)
+      let update = try json(session.configuration)
+      let transcriptionSession = try XCTUnwrap(update["session"] as? [String: Any])
+      let audio = try XCTUnwrap(transcriptionSession["audio"] as? [String: Any])
+      return try XCTUnwrap(audio["input"] as? [String: Any])
+    }
+
+    let automatic = try audioInput()
+    XCTAssertNil(automatic["noise_reduction"])
+    XCTAssertTrue(automatic["turn_detection"] is NSNull)
+    let transcription = try XCTUnwrap(automatic["transcription"] as? [String: Any])
+    XCTAssertEqual(transcription.keys.sorted(), ["model"])
+
+    try settings.setOpenAINoiseReduction(.off, for: model)
+    XCTAssertTrue(try audioInput()["noise_reduction"] is NSNull)
   }
 
   func testSonioxFinalTranscriptionExcludesInterimTokens() throws {

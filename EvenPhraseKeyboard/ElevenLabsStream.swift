@@ -5,12 +5,6 @@ struct ElevenLabsStream: SpeechSocketSession {
     case connecting, streaming, committing, finishing
   }
 
-  private enum SetupError: LocalizedError {
-    case unsupportedSampleRate
-
-    var errorDescription: String? { String(localized: "Unsupported microphone format") }
-  }
-
   private struct AudioChunk: Encodable {
     let messageType = "input_audio_chunk"
     let pcm: Data
@@ -52,7 +46,7 @@ struct ElevenLabsStream: SpeechSocketSession {
 
   init(modelID: String, apiKey: String, options: DictationOptions, sampleRate: Int) throws {
     guard [8_000, 16_000, 22_050, 24_000, 44_100, 48_000].contains(sampleRate) else {
-      throw SetupError.unsupportedSampleRate
+      throw DictationIssue.unsupportedMicrophoneFormat
     }
     self.sampleRate = sampleRate
     livePreview = options.livePreview
@@ -136,8 +130,7 @@ struct ElevenLabsStream: SpeechSocketSession {
     case "rate_limited":
       return failure(status: 429)
     case "unaccepted_terms":
-      return .failed(
-        .message(String(localized: "Accept the Scribe terms in your ElevenLabs dashboard.")))
+      return .failed(.elevenLabsTermsNotAccepted)
     case "transcriber_error", "input_error", "invalid_request", "error", "commit_throttled",
       "queue_overflow", "resource_exhausted", "session_time_limit_exceeded", "chunk_size_exceeded",
       "insufficient_audio_activity":
