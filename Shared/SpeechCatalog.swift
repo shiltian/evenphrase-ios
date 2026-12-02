@@ -224,7 +224,7 @@ enum OpenAITranscriptionDelay: String, CaseIterable, Identifiable {
 }
 
 enum OpenAINoiseReduction: String, CaseIterable, Identifiable {
-  case automatic, off
+  case off
   case nearField = "near_field"
   case farField = "far_field"
 
@@ -235,7 +235,6 @@ enum OpenAINoiseReduction: String, CaseIterable, Identifiable {
 
   var title: LocalizedStringResource {
     switch self {
-    case .automatic: "Provider Default"
     case .off: "Off"
     case .nearField: "Near Field"
     case .farField: "Far Field"

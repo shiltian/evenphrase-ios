@@ -196,7 +196,7 @@ struct VoiceSettings {
 
   func openAINoiseReduction(for model: SpeechModel) -> OpenAINoiseReduction {
     defaults?.string(forKey: preference(modelKey("noise-reduction", for: model)))
-      .flatMap(OpenAINoiseReduction.init(rawValue:)) ?? .automatic
+      .flatMap(OpenAINoiseReduction.init(rawValue:)) ?? .off
   }
 
   func setOpenAINoiseReduction(_ noiseReduction: OpenAINoiseReduction, for model: SpeechModel)

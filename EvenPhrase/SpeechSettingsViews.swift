@@ -45,7 +45,7 @@ struct ModelSettingsView: View {
   @State private var hasLanguageHints = false
   @State private var features: [VoiceSettings.ModelFeature: Bool] = [:]
   @State private var delay = OpenAITranscriptionDelay.automatic
-  @State private var noiseReduction = OpenAINoiseReduction.automatic
+  @State private var noiseReduction = OpenAINoiseReduction.off
   @State private var noiseReductionStrength = OpenAINoiseReduction.defaultStrength
   @State private var settingsError = false
   private let settings = VoiceSettings()

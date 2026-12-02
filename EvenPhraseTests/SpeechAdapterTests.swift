@@ -234,7 +234,7 @@ final class SpeechAdapterTests: XCTestCase {
       try json(session.finishMessage())["type"] as? String, "input_audio_buffer.commit")
   }
 
-  func testOpenAIConfigurationDistinguishesAutomaticAndDisabledNoiseReduction() throws {
+  func testOpenAINoiseReductionDefaultsToOff() throws {
     let model = SpeechSelection(provider: .openAI).model
 
     func audioInput() throws -> [String: Any] {
@@ -245,13 +245,16 @@ final class SpeechAdapterTests: XCTestCase {
       return try XCTUnwrap(audio["input"] as? [String: Any])
     }
 
-    let automatic = try audioInput()
-    XCTAssertNil(automatic["noise_reduction"])
-    XCTAssertTrue(automatic["turn_detection"] is NSNull)
-    let transcription = try XCTUnwrap(automatic["transcription"] as? [String: Any])
+    let unset = try audioInput()
+    XCTAssertTrue(unset["noise_reduction"] is NSNull)
+    XCTAssertTrue(unset["turn_detection"] is NSNull)
+    let transcription = try XCTUnwrap(unset["transcription"] as? [String: Any])
     XCTAssertEqual(transcription.keys.sorted(), ["model"])
 
-    try settings.setOpenAINoiseReduction(.off, for: model)
+    // Earlier versions offered a Provider Default choice, which OpenAI treats as off.
+    defaults?.set(
+      "automatic", forKey: "speech-model.\(model.provider.rawValue).\(model.id).noise-reduction")
+    XCTAssertEqual(settings.openAINoiseReduction(for: model), .off)
     XCTAssertTrue(try audioInput()["noise_reduction"] is NSNull)
   }
 

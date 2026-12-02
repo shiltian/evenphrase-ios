@@ -47,8 +47,6 @@ struct OpenAIStream: SpeechSocketSession {
         try container.encode(transcription, forKey: .transcription)
         try container.encodeNil(forKey: .turnDetection)
         switch noiseReduction {
-        case .automatic:
-          break
         case .off:
           try container.encodeNil(forKey: .noiseReduction)
         case .nearField, .farField:
