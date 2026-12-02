@@ -362,7 +362,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     ) -> KeyboardAction.GestureAction? {
       guard let perform = super.action(for: gesture, on: action) else { return nil }
       return { controller in
-        (controller as? KeyboardViewController)?.endDictation()
+        (controller as? KeyboardViewController)?.dictation?.discard()
         perform(controller)
       }
     }

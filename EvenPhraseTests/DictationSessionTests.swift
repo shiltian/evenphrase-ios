@@ -82,7 +82,8 @@ final class DictationSessionTests: XCTestCase {
     fixture.stream.receive?(.transcript("For the original field"))
 
     XCTAssertEqual(fixture.stream.cancelCount, 1)
-    XCTAssertEqual(fixture.events.last, .ended(.cancelled, stopCapture: false))
+    XCTAssertEqual(
+      fixture.events.last, .ended(.failed(.dictationDiscarded), stopCapture: false))
   }
 
   func testFocusChangeClosesCaptureBeforeStop() {
@@ -96,7 +97,18 @@ final class DictationSessionTests: XCTestCase {
     XCTAssertEqual(fixture.stream.finishCount, 0)
     XCTAssertEqual(fixture.stream.cancelCount, 1)
     XCTAssertEqual(
-      fixture.events, [.listening, .audioLevel(0), .ended(.cancelled, stopCapture: true)])
+      fixture.events,
+      [.listening, .audioLevel(0), .ended(.failed(.dictationDiscarded), stopCapture: true)])
+  }
+
+  func testDiscardBeforeListeningEndsSilently() {
+    let fixture = Fixture()
+    let session = fixture.start()
+
+    session.discard()
+
+    XCTAssertEqual(fixture.stream.cancelCount, 1)
+    XCTAssertEqual(fixture.events, [.ended(.cancelled, stopCapture: true)])
   }
 
   func testStopDuringStartupCancelsEarlyConnection() {

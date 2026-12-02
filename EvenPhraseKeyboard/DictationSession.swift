@@ -162,7 +162,13 @@ final class DictationSession {
   }
 
   func checkTarget() {
-    if currentTarget() != target { cancel() }
+    if currentTarget() != target { discard() }
+  }
+
+  // Ends the session after typing, editing, or a field change. Once listening has started, the
+  // user is told that the speech will not be inserted.
+  func discard() {
+    cancel(state == .starting ? nil : .dictationDiscarded)
   }
 
   func stop() {
@@ -264,7 +270,7 @@ final class DictationSession {
     case .transcript(let text):
       guard state == .waitingForTranscript else { return }
       guard currentTarget() == target else {
-        cancel()
+        discard()
         return
       }
       if text.isEmpty {

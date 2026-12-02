@@ -252,6 +252,7 @@ final class EvenPhraseUITests: XCTestCase {
     letter.tap()
     waitFor(NSPredicate(format: "enabled == true"), on: mic, timeout: 4)
     XCTAssertEqual(input.value as? String, typedDuringRecording)
+    XCTAssertEqual(status.label, "Dictation discarded")
 
     let previousText = input.value as? String
     mic.tap()
@@ -259,6 +260,7 @@ final class EvenPhraseUITests: XCTestCase {
     host.buttons["keyboard-cancel"].tap()
     waitFor(NSPredicate(format: "enabled == true"), on: mic, timeout: 4)
     XCTAssertEqual(input.value as? String, previousText)
+    XCTAssertFalse(status.exists)
 
     mic.tap()
     waitUntilStreaming(status)
@@ -267,6 +269,7 @@ final class EvenPhraseUITests: XCTestCase {
     waitFor(NSPredicate(format: "label == %@", "Dictate"), on: mic, timeout: 4)
     XCTAssertEqual(input.value as? String, previousText)
     XCTAssertEqual(second.value as? String, "Second field")
+    XCTAssertEqual(status.label, "Dictation discarded")
     XCTAssertEqual(host.staticTexts["host-inactive-transitions"].label, transitions)
     XCTAssertEqual(companion.state, .notRunning)
 

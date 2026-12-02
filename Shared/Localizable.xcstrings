@@ -777,6 +777,23 @@
         }
       }
     },
+    "Dictation discarded" : {
+      "comment" : "Typing, editing, or changing fields canceled a dictation before insertion.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictado descartado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已舍弃听写"
+          }
+        }
+      }
+    },
     "ElevenLabs charges extra when vocabulary hints are used." : {
       "localizations" : {
         "es" : {

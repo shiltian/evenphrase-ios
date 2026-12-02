@@ -13,6 +13,7 @@ enum DictationIssue: Error, Equatable {
   case unsupportedMicrophoneFormat
   case transcriptionTimeout
   case noSpeech
+  case dictationDiscarded
   case connectionTooSlow
   case billing(SpeechProvider)
   case usageLimit(SpeechProvider)
@@ -35,6 +36,10 @@ enum DictationIssue: Error, Equatable {
     case .unsupportedMicrophoneFormat: String(localized: "Unsupported microphone format")
     case .transcriptionTimeout: String(localized: "Transcription timed out. Tap to retry.")
     case .noSpeech: String(localized: "No speech recognized")
+    case .dictationDiscarded:
+      String(
+        localized: "Dictation discarded",
+        comment: "Typing, editing, or changing fields canceled a dictation before insertion.")
     case .connectionTooSlow: String(localized: "Connection too slow. Tap to retry.")
     case .billing(let provider):
       String(localized: "Check \(provider.title) billing or usage budget")
