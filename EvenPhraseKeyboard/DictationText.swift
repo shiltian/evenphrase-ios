@@ -1,6 +1,14 @@
-import Foundation
+import UIKit
 
 enum DictationText {
+  // Spacing suits prose. Addresses and numbers keep the transcript exactly as recognized.
+  static func addsSpaces(for keyboardType: UIKeyboardType?) -> Bool {
+    switch keyboardType ?? .default {
+    case .URL, .emailAddress, .phonePad, .numberPad, .decimalPad, .asciiCapableNumberPad: false
+    default: true
+    }
+  }
+
   static func forInsertion(
     _ transcript: String, before: String?, after: String?, selection: String?
   ) -> String {

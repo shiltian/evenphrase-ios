@@ -311,7 +311,7 @@ final class KeyboardViewController: KeyboardInputViewController {
       case .transcript(let transcript):
         let target = session.target
         let insertion =
-          (textDocumentProxy.keyboardType ?? .default) == .default
+          DictationText.addsSpaces(for: textDocumentProxy.keyboardType)
           ? DictationText.forInsertion(
             transcript, before: target.before, after: target.after, selection: target.selection)
           : transcript

@@ -1,6 +1,23 @@
+import UIKit
 import XCTest
 
 final class DictationInsertionTests: XCTestCase {
+  func testSpacingAppliesToTextFieldsButNotAddressesOrNumbers() {
+    XCTAssertTrue(DictationText.addsSpaces(for: nil))
+    let prose: [UIKeyboardType] = [
+      .default, .asciiCapable, .webSearch, .twitter, .namePhonePad, .numbersAndPunctuation,
+    ]
+    for type in prose {
+      XCTAssertTrue(DictationText.addsSpaces(for: type), "\(type.rawValue)")
+    }
+    let literal: [UIKeyboardType] = [
+      .URL, .emailAddress, .phonePad, .numberPad, .decimalPad, .asciiCapableNumberPad,
+    ]
+    for type in literal {
+      XCTAssertFalse(DictationText.addsSpaces(for: type), "\(type.rawValue)")
+    }
+  }
+
   func testDictationSpacingPreservesTextBoundaries() {
     XCTAssertEqual(
       DictationText.forInsertion("Intro.", before: nil, after: "Existing text", selection: nil),
