@@ -13,6 +13,7 @@ final class KeyboardViewController: KeyboardInputViewController {
   private var microphoneCloseDeadline: Task<Void, Never>?
   private var notice: DictationIssue?
   private var showsAudioLevel = true
+  private var hostObservation: Task<Void, Never>?
 
   override func viewWillSetupKeyboardKit() {
     setupKeyboardKit(for: KeyboardApp(name: "EvenPhrase", locales: [Locale(identifier: "en_US")])) {
@@ -54,6 +55,16 @@ final class KeyboardViewController: KeyboardInputViewController {
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
     visible = true
+    if hostObservation == nil {
+      // Locking, switching apps, or opening a system overlay ends capture like Stop, so the
+      // words already spoken can still be inserted.
+      hostObservation = Task { [weak self] in
+        let center = NotificationCenter.default
+        for await _ in center.notifications(named: .NSExtensionHostWillResignActive) {
+          self?.dictation?.stop()
+        }
+      }
+    }
     wasOnNumberPad = !supportsDictation
     notice = nil
     showIdle()
@@ -110,6 +121,8 @@ final class KeyboardViewController: KeyboardInputViewController {
 
   override func viewWillDisappear(_ animated: Bool) {
     visible = false
+    hostObservation?.cancel()
+    hostObservation = nil
     endDictation()
     super.viewWillDisappear(animated)
   }

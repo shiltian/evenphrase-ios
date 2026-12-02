@@ -428,6 +428,25 @@ final class EvenPhraseUITests: XCTestCase {
     XCTAssertEqual(input.value as? String, previousText)
   }
 
+  func testLeavingTheHostStopsAndInsertsDictation() {
+    allowMicrophone()
+    enableKeyboard()
+    companion.launch()
+    chooseSpeechModel("Nova-3 Multilingual")
+    saveSimulatedKey()
+    companion.terminate()
+
+    let input = openHostField()
+    let mic = host.buttons["keyboard-microphone"]
+    XCTAssertTrue(mic.isEnabled)
+    mic.tap()
+    waitUntilStreaming(host.staticTexts["dictation-status"])
+    XCUIDevice.shared.press(.home)
+    host.activate()
+    waitFor(NSPredicate(format: "value == %@", "Hello from the keyboard."), on: input, timeout: 7)
+    attachScreen("After returning to the host")
+  }
+
   private func verifyStreamingInPlace(provider: String) {
     setSwitch("speech-live-preview", enabled: true)
     saveSimulatedKey()
