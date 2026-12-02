@@ -308,11 +308,13 @@ private struct ProviderCredentialsView: View {
       } header: {
         Text("Credentials")
       } footer: {
-        Text(
-          "Use a key from your \(provider.title) account. EvenPhrase stores it in Keychain. \(provider.title) bills usage to your account."
-        )
-        if provider == .elevenLabs {
-          Text("ElevenLabs charges extra when vocabulary hints are used.")
+        VStack(alignment: .leading, spacing: 6) {
+          Text(
+            "Use a key from your \(provider.title) account. EvenPhrase stores it in Keychain. \(provider.title) bills usage to your account."
+          )
+          if provider == .elevenLabs {
+            Text("ElevenLabs charges extra when vocabulary hints are used.")
+          }
         }
       }
     }

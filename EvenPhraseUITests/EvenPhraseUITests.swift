@@ -440,6 +440,18 @@ final class EvenPhraseUITests: XCTestCase {
     contextBack.tap()
   }
 
+  func testElevenLabsPricingNoteIsVisible() {
+    companion.launch()
+    chooseSpeechModel("Scribe v3 Live")
+    let note = companion.staticTexts["ElevenLabs charges extra when vocabulary hints are used."]
+    companion.buttons["speech-credentials"].tap()
+    XCTAssertTrue(note.waitForExistence(timeout: 5), companion.debugDescription)
+    attachScreen("ElevenLabs API key")
+    companion.navigationBars.buttons.firstMatch.tap()
+    companion.buttons["Vocabulary Hints"].tap()
+    XCTAssertTrue(note.waitForExistence(timeout: 5), companion.debugDescription)
+  }
+
   func testSonioxAndOpenAIStreamInPlace() {
     allowMicrophone()
     enableKeyboard()
