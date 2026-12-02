@@ -392,6 +392,54 @@ final class EvenPhraseUITests: XCTestCase {
     setSwitch("model-automatic-punctuation", enabled: true)
   }
 
+  func testSpeechHintsSaveWhenLeavingThePage() {
+    companion.launch()
+    chooseSpeechModel("STT v6 Real-Time")
+    let error = companion.staticTexts["settings-error"]
+
+    let vocabulary = companion.buttons["Vocabulary Hints"]
+    let terms = companion.descendants(matching: .any).matching(identifier: "vocabulary-terms")
+      .firstMatch
+    let vocabularyBack = companion.navigationBars["Vocabulary Hints"].buttons.firstMatch
+    vocabulary.tap()
+    replaceText(in: terms, with: "EvenPhrase")
+    vocabularyBack.tap()
+    vocabulary.tap()
+    XCTAssertTrue(terms.waitForExistence(timeout: 5))
+    XCTAssertEqual(terms.value as? String, "EvenPhrase")
+    XCTAssertFalse(error.exists)
+
+    terms.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.95)).tap()
+    terms.typeText("<")
+    XCTAssertTrue(error.waitForExistence(timeout: 5), companion.debugDescription)
+    let description = companion.staticTexts.matching(
+      NSPredicate(format: "label BEGINSWITH %@", "Add words you often dictate")
+    ).firstMatch
+    XCTAssertTrue(description.exists, companion.debugDescription)
+    attachScreen("Invalid vocabulary hint")
+    vocabularyBack.tap()
+    vocabulary.tap()
+    XCTAssertTrue(terms.waitForExistence(timeout: 5))
+    XCTAssertEqual(terms.value as? String, "EvenPhrase")
+    XCTAssertFalse(error.exists)
+    replaceText(in: terms, with: "")
+    vocabularyBack.tap()
+
+    openModelSettings("STT v6 Real-Time")
+    let contextEntry = companion.buttons["Recognition Context"]
+    let context = companion.descendants(matching: .any).matching(identifier: "recognition-context")
+      .firstMatch
+    let contextBack = companion.navigationBars["Recognition Context"].buttons.firstMatch
+    contextEntry.tap()
+    replaceText(in: context, with: "Weekly planning")
+    contextBack.tap()
+    contextEntry.tap()
+    XCTAssertTrue(context.waitForExistence(timeout: 5))
+    XCTAssertEqual(context.value as? String, "Weekly planning")
+    replaceText(in: context, with: "")
+    contextBack.tap()
+  }
+
   func testSonioxAndOpenAIStreamInPlace() {
     allowMicrophone()
     enableKeyboard()
@@ -617,6 +665,13 @@ final class EvenPhraseUITests: XCTestCase {
       control.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
     }
     XCTAssertEqual(control.value as? String, value)
+  }
+
+  private func replaceText(in field: XCUIElement, with text: String) {
+    XCTAssertTrue(field.waitForExistence(timeout: 5), companion.debugDescription)
+    field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.95)).tap()
+    let existing = field.value as? String ?? ""
+    field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count) + text)
   }
 
   private func typeTestLetter(into field: XCUIElement) {

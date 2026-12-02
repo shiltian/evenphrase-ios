@@ -324,7 +324,6 @@ struct SpeechLanguagesView: View {
 struct VocabularyHintsView: View {
   let provider: SpeechProvider
 
-  @Environment(\.dismiss) private var dismiss
   @State private var enabled = false
   @State private var terms = ""
   @State private var errorMessage: String?
@@ -333,44 +332,48 @@ struct VocabularyHintsView: View {
   var body: some View {
     Form {
       Section {
-        Toggle("Use Vocabulary Hints", isOn: $enabled)
-        TextField("One name or term per line", text: $terms, axis: .vertical)
+        Toggle("Use Vocabulary Hints", isOn: saving($enabled))
+          .accessibilityIdentifier("vocabulary-enabled")
+        TextField("One name or term per line", text: saving($terms), axis: .vertical)
           .lineLimit(5...10)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
+          .accessibilityIdentifier("vocabulary-terms")
       } footer: {
-        Text(
-          "Add words you often dictate. When enabled, these terms go to your selected provider with each dictation."
-        )
-        if provider == .elevenLabs {
-          Text("ElevenLabs charges extra when vocabulary hints are used.")
+        VStack(alignment: .leading, spacing: 6) {
+          SettingsErrorText(message: errorMessage)
+          Text(
+            "Add words you often dictate. When enabled, these terms go to your selected provider with each dictation."
+          )
+          if provider == .elevenLabs {
+            Text("ElevenLabs charges extra when vocabulary hints are used.")
+          }
         }
       }
     }
     .navigationTitle("Vocabulary Hints")
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar { Button("Save", action: save) }
     .onAppear {
       let vocabulary = settings.vocabulary
       enabled = vocabulary.enabled
       terms = vocabulary.terms.joined(separator: "\n")
     }
-    .alert(
-      "Couldn’t save vocabulary hints",
-      isPresented: Binding(
-        get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
-      )
-    ) {
-      Button("OK", role: .cancel) {}
-    } message: {
-      Text(errorMessage ?? "")
-    }
+  }
+
+  // Save each valid edit so leaving the page keeps it. Invalid text stays unsaved and explained.
+  private func saving<Value>(_ value: Binding<Value>) -> Binding<Value> {
+    Binding(
+      get: { value.wrappedValue },
+      set: {
+        value.wrappedValue = $0
+        save()
+      })
   }
 
   private func save() {
     do {
       try settings.saveVocabulary(enabled: enabled, text: terms)
-      dismiss()
+      errorMessage = nil
     } catch {
       errorMessage = error.localizedDescription
     }
@@ -380,7 +383,6 @@ struct VocabularyHintsView: View {
 private struct RecognitionContextView: View {
   let model: SpeechModel
 
-  @Environment(\.dismiss) private var dismiss
   @State private var context = ""
   @State private var errorMessage: String?
   private let settings = VoiceSettings()
@@ -388,36 +390,51 @@ private struct RecognitionContextView: View {
   var body: some View {
     Form {
       Section {
-        TextField("Topic or setting", text: $context, axis: .vertical)
+        TextField("Topic or setting", text: savedContext, axis: .vertical)
           .lineLimit(2...5)
+          .accessibilityIdentifier("recognition-context")
       } footer: {
-        Text(
-          "A short description of what you’ll dictate can help \(model.provider.title) recognize your words. It is sent with each dictation."
-        )
+        VStack(alignment: .leading, spacing: 6) {
+          SettingsErrorText(message: errorMessage)
+          Text(
+            "A short description of what you’ll dictate can help \(model.provider.title) recognize your words. It is sent with each dictation."
+          )
+        }
       }
     }
     .navigationTitle("Recognition Context")
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar { Button("Save", action: save) }
     .onAppear { context = settings.recognitionContext(for: model) }
-    .alert(
-      "Couldn’t save recognition context",
-      isPresented: Binding(
-        get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
-      )
-    ) {
-      Button("OK", role: .cancel) {}
-    } message: {
-      Text(errorMessage ?? "")
-    }
+  }
+
+  // Save each valid edit so leaving the page keeps it. Invalid text stays unsaved and explained.
+  private var savedContext: Binding<String> {
+    Binding(
+      get: { context },
+      set: {
+        context = $0
+        save()
+      })
   }
 
   private func save() {
     do {
       try settings.saveRecognitionContext(context, for: model)
-      dismiss()
+      errorMessage = nil
     } catch {
       errorMessage = error.localizedDescription
+    }
+  }
+}
+
+private struct SettingsErrorText: View {
+  let message: String?
+
+  var body: some View {
+    if let message {
+      Text(message)
+        .foregroundStyle(.red)
+        .accessibilityIdentifier("settings-error")
     }
   }
 }

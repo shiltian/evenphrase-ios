@@ -649,22 +649,6 @@
         }
       }
     },
-    "Couldn’t save recognition context" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo guardar el contexto de reconocimiento"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法保存识别上下文"
-          }
-        }
-      }
-    },
     "Couldn’t save settings" : {
       "localizations" : {
         "es" : {
@@ -677,22 +661,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法保存设置"
-          }
-        }
-      }
-    },
-    "Couldn’t save vocabulary hints" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo guardar el vocabulario sugerido"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法保存词汇提示"
           }
         }
       }
@@ -1592,22 +1560,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "必填"
-          }
-        }
-      }
-    },
-    "Save" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardar"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存"
           }
         }
       }
