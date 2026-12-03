@@ -16,6 +16,13 @@ enum DictationTimeout {
   static let transport: TimeInterval = 140
 }
 
+// Records dictation steps and failure kinds for diagnosing device behavior. Never log transcripts,
+// host text, keys, or audio.
+enum DictationLog {
+  static let lifecycle = Logger(
+    subsystem: "me.tianshilei.evenphrase.keyboard", category: "DictationLifecycle")
+}
+
 struct DictationClock: Sendable {
   private let elapsed: @Sendable () -> Duration
   private let waitUntil: @Sendable (Duration) async throws -> Void
@@ -186,6 +193,7 @@ final class DictationSession {
       return
     }
     guard state == .listening else { return }
+    DictationLog.lifecycle.notice("Stop")
     state = .draining
     let now = clock.now
     stoppedAt = now
@@ -206,6 +214,8 @@ final class DictationSession {
     guard state == .draining || state == .waitingForTranscript, !holdsTranscript else { return }
     holdsTranscript = true
     backgroundFinish = BackgroundFinish()
+    DictationLog.lifecycle.notice(
+      "Holding the transcript in \(String(describing: self.state), privacy: .public)")
   }
 
   func releaseTranscript() {
@@ -215,7 +225,11 @@ final class DictationSession {
     backgroundFinish = nil
     // iOS gives the field a new document identifier when the host returns, so only the text
     // around the cursor can confirm that it is still the original field.
-    guard let current = currentTarget(), current.hasSameText(as: target) else {
+    let current = currentTarget()
+    DictationLog.lifecycle.notice(
+      "Released; field found: \(current != nil, privacy: .public), same text: \(current?.hasSameText(as: self.target) == true, privacy: .public), transcript held: \(self.heldTranscript != nil, privacy: .public)"
+    )
+    guard let current, current.hasSameText(as: target) else {
       discard()
       return
     }
@@ -236,6 +250,7 @@ final class DictationSession {
 
   func microphoneDrained() {
     guard state == .draining else { return }
+    DictationLog.lifecycle.notice("Capture drained")
     state = .waitingForTranscript
     stream?.finish()
   }
@@ -313,6 +328,7 @@ final class DictationSession {
     case .transcript(let text):
       guard state == .waitingForTranscript, heldTranscript == nil else { return }
       if holdsTranscript {
+        DictationLog.lifecycle.notice("Transcript arrived while held")
         heldTranscript = text
         deadline?.cancel()
         deadline = nil
@@ -339,6 +355,9 @@ final class DictationSession {
   private func end(_ outcome: Outcome) {
     guard state != .ended else { return }
     let stopCapture = state == .starting || state == .listening
+    DictationLog.lifecycle.notice(
+      "Ended with \(outcome.logName, privacy: .public) from \(String(describing: self.state), privacy: .public)"
+    )
     state = .ended
     deadline?.cancel()
     deadline = nil
@@ -362,6 +381,7 @@ private final class BackgroundFinish: Sendable {
     ProcessInfo.processInfo.performExpiringActivity(withReason: "Finish dictation") {
       [finished] expired in
       if expired {
+        DictationLog.lifecycle.notice("Background time expired")
         finished.signal()
       } else {
         _ = finished.wait(timeout: .now() + DictationTimeout.backgroundFinish)
@@ -371,5 +391,16 @@ private final class BackgroundFinish: Sendable {
 
   func end() {
     finished.signal()
+  }
+}
+
+extension DictationSession.Outcome {
+  // Names the outcome without its transcript.
+  fileprivate var logName: String {
+    switch self {
+    case .cancelled: "cancelled"
+    case .failed(let issue): "failed(\(issue))"
+    case .transcript: "transcript"
+    }
   }
 }

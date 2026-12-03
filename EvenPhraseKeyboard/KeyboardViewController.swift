@@ -1,4 +1,5 @@
 import KeyboardKit
+import OSLog
 import SwiftUI
 import UIKit
 
@@ -69,6 +70,9 @@ final class KeyboardViewController: KeyboardInputViewController {
     hasDictationKey = true
     visible = true
     wasOnNumberPad = !supportsDictation
+    DictationLog.lifecycle.notice(
+      "Keyboard \(self.logID, privacy: .public) appeared; parked dictation: \(Self.parkedDictation != nil, privacy: .public), parked issue: \(Self.parkedIssue.map { "\($0)" } ?? "none", privacy: .public), host active: \(self.hostActive, privacy: .public)"
+    )
     notice = Self.parkedIssue
     Self.parkedIssue = nil
     if let parked = Self.parkedDictation {
@@ -91,6 +95,8 @@ final class KeyboardViewController: KeyboardInputViewController {
       Task { [weak self] in
         for await _ in center.notifications(named: .NSExtensionHostDidBecomeActive) {
           guard let self else { return }
+          DictationLog.lifecycle.notice(
+            "Keyboard \(self.logID, privacy: .public) saw the host become active")
           self.hostActive = true
           self.releaseHeldTranscript()
         }
@@ -102,6 +108,9 @@ final class KeyboardViewController: KeyboardInputViewController {
   // keyboard before the provider answers, so the transcript waits for the host to return.
   private func hostWillResignActive() {
     hostActive = false
+    DictationLog.lifecycle.notice(
+      "Keyboard \(self.logID, privacy: .public) saw the host resign active; dictating: \(self.dictation != nil, privacy: .public)"
+    )
     guard let dictation else { return }
     dictation.stop()
     dictation.holdTranscript()
@@ -127,6 +136,11 @@ final class KeyboardViewController: KeyboardInputViewController {
       currentTarget: { [weak self] in self?.insertionTarget },
       receive: { [weak self] session, event in self?.receive(event, from: session) })
     showFinishing()
+  }
+
+  // Tells keyboard controllers apart in logs.
+  private var logID: String {
+    String(UInt(bitPattern: ObjectIdentifier(self).hashValue) & 0xFFFF, radix: 16)
   }
 
   private func releaseHeldTranscript() {
@@ -185,6 +199,9 @@ final class KeyboardViewController: KeyboardInputViewController {
 
   override func viewWillDisappear(_ animated: Bool) {
     visible = false
+    DictationLog.lifecycle.notice(
+      "Keyboard \(self.logID, privacy: .public) hiding; dictating: \(self.dictation != nil, privacy: .public), holding: \(self.dictation?.holdsTranscript == true, privacy: .public)"
+    )
     if let dictation, dictation.holdsTranscript {
       park(dictation)
     } else {

@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 enum SpeechStreamEvent: Equatable {
   case sendingAudio
@@ -163,7 +164,7 @@ final class WebSocketSpeechStream: LiveSpeechStream {
           self.handle(message)
         }
       } catch {
-        self?.connectionFailed()
+        self?.connectionFailed(error)
       }
     }
     sendPending()
@@ -227,7 +228,7 @@ final class WebSocketSpeechStream: LiveSpeechStream {
         try await socket.send(session.finishMessage())
       }
     } catch {
-      connectionFailed()
+      connectionFailed(error)
     }
   }
 
@@ -250,8 +251,12 @@ final class WebSocketSpeechStream: LiveSpeechStream {
     }
   }
 
-  private func connectionFailed() {
+  private func connectionFailed(_ error: any Error) {
     let status = (socket.response as? HTTPURLResponse)?.statusCode
+    let failure = error as NSError
+    DictationLog.lifecycle.notice(
+      "Connection failed with HTTP \(status ?? 0, privacy: .public), \(failure.domain, privacy: .public) \(failure.code, privacy: .public)"
+    )
     switch status {
     case 401, 402, 403, 429:
       complete(session.failure(status: status))
