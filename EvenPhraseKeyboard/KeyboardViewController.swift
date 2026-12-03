@@ -49,7 +49,6 @@ final class KeyboardViewController: KeyboardInputViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    hasDictationKey = true
     toolbar.onMicrophoneTap = { [weak self] in self?.micTapped() }
     toolbar.onCancel = { [weak self] in self?.endDictation() }
     toolbar.onLanguageChange = { [weak self] language, model in
@@ -65,6 +64,9 @@ final class KeyboardViewController: KeyboardInputViewController {
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
+    // iOS hides its own dictation key only when this is set after the keyboard appears. Set in
+    // viewDidLoad, the system mic stayed visible on iPhone. The simulator shows it either way.
+    hasDictationKey = true
     visible = true
     wasOnNumberPad = !supportsDictation
     notice = Self.parkedIssue
