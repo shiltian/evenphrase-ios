@@ -73,8 +73,10 @@ final class KeyboardViewController: KeyboardInputViewController {
     DictationLog.lifecycle.notice(
       "Keyboard \(self.logID, privacy: .public) appeared; parked dictation: \(Self.parkedDictation != nil, privacy: .public), parked issue: \(Self.parkedIssue.map { "\($0)" } ?? "none", privacy: .public), host active: \(self.hostActive, privacy: .public)"
     )
-    notice = Self.parkedIssue
-    Self.parkedIssue = nil
+    if let issue = Self.parkedIssue {
+      notice = issue
+      Self.parkedIssue = nil
+    }
     if let parked = Self.parkedDictation {
       Self.parkedDictation = nil
       adopt(parked)
@@ -202,6 +204,9 @@ final class KeyboardViewController: KeyboardInputViewController {
     DictationLog.lifecycle.notice(
       "Keyboard \(self.logID, privacy: .public) hiding; dictating: \(self.dictation != nil, privacy: .public), holding: \(self.dictation?.holdsTranscript == true, privacy: .public)"
     )
+    // A notice goes stale once the keyboard hides. iOS can show the keyboard again without hiding
+    // it first, as after an unlock, and that must not erase a dictation's result.
+    notice = nil
     if let dictation, dictation.holdsTranscript {
       park(dictation)
     } else {
