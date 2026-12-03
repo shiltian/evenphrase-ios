@@ -13,7 +13,17 @@ final class KeyboardViewController: KeyboardInputViewController {
   private var microphoneCloseDeadline: Task<Void, Never>?
   private var notice: DictationIssue?
   private var showsAudioLevel = true
-  private var hostObservation: Task<Void, Never>?
+  private var hostObservations: [Task<Void, Never>] = []
+  private var hostActive = true
+
+  // iOS can show a new keyboard controller when the host app returns. A dictation that is still
+  // finishing waits here for whichever controller appears next.
+  private static var parkedDictation: DictationSession?
+  private static var parkedIssue: DictationIssue?
+
+  deinit {
+    for observation in hostObservations { observation.cancel() }
+  }
 
   override func viewWillSetupKeyboardKit() {
     setupKeyboardKit(for: KeyboardApp(name: "EvenPhrase", locales: [Locale(identifier: "en_US")])) {
@@ -45,6 +55,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     toolbar.onLanguageChange = { [weak self] language, model in
       self?.changeLanguage(language, for: model)
     }
+    observeHost()
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -55,19 +66,70 @@ final class KeyboardViewController: KeyboardInputViewController {
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
     visible = true
-    if hostObservation == nil {
-      // Locking, switching apps, or opening a system overlay ends capture like Stop, so the
-      // words already spoken can still be inserted.
-      hostObservation = Task { [weak self] in
-        let center = NotificationCenter.default
-        for await _ in center.notifications(named: .NSExtensionHostWillResignActive) {
-          self?.dictation?.stop()
-        }
-      }
-    }
     wasOnNumberPad = !supportsDictation
-    notice = nil
+    notice = Self.parkedIssue
+    Self.parkedIssue = nil
+    if let parked = Self.parkedDictation {
+      Self.parkedDictation = nil
+      adopt(parked)
+    }
     showIdle()
+    releaseHeldTranscript()
+  }
+
+  private func observeHost() {
+    let center = NotificationCenter.default
+    hostObservations = [
+      Task { [weak self] in
+        for await _ in center.notifications(named: .NSExtensionHostWillResignActive) {
+          guard let self else { return }
+          self.hostWillResignActive()
+        }
+      },
+      Task { [weak self] in
+        for await _ in center.notifications(named: .NSExtensionHostDidBecomeActive) {
+          guard let self else { return }
+          self.hostActive = true
+          self.releaseHeldTranscript()
+        }
+      },
+    ]
+  }
+
+  // Locking, switching apps, or opening a system overlay ends capture like Stop. iOS can hide the
+  // keyboard before the provider answers, so the transcript waits for the host to return.
+  private func hostWillResignActive() {
+    hostActive = false
+    guard let dictation else { return }
+    dictation.stop()
+    dictation.holdTranscript()
+  }
+
+  // Keeps a held dictation running after this keyboard hides. A failure while parked is shown by
+  // the next keyboard.
+  private func park(_ session: DictationSession) {
+    dictation = nil
+    Self.parkedDictation = session
+    session.attach(
+      currentTarget: { nil },
+      receive: { session, event in
+        guard case .ended(let outcome, _) = event, Self.parkedDictation === session else { return }
+        Self.parkedDictation = nil
+        if case .failed(let issue) = outcome { Self.parkedIssue = issue }
+      })
+  }
+
+  private func adopt(_ session: DictationSession) {
+    dictation = session
+    session.attach(
+      currentTarget: { [weak self] in self?.insertionTarget },
+      receive: { [weak self] session, event in self?.receive(event, from: session) })
+    showFinishing()
+  }
+
+  private func releaseHeldTranscript() {
+    guard visible, hostActive else { return }
+    dictation?.releaseTranscript()
   }
 
   override func setPreferredKeyboardCase() {
@@ -121,9 +183,11 @@ final class KeyboardViewController: KeyboardInputViewController {
 
   override func viewWillDisappear(_ animated: Bool) {
     visible = false
-    hostObservation?.cancel()
-    hostObservation = nil
-    endDictation()
+    if let dictation, dictation.holdsTranscript {
+      park(dictation)
+    } else {
+      endDictation()
+    }
     super.viewWillDisappear(animated)
   }
 
@@ -294,11 +358,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     case .preview(let text):
       toolbar.preview = text
     case .finishing:
-      toolbar.phase = .finishing
-      toolbar.preview = nil
-      toolbar.microphoneEnabled = false
-      toolbar.audioLevels.removeAll()
-      toolbar.status = String(localized: "Transcribing…")
+      showFinishing()
       stopMicrophone(session.id, drain: true)
     case .ended(let outcome, let stopCapture):
       dictation = nil
@@ -322,6 +382,14 @@ final class KeyboardViewController: KeyboardInputViewController {
       }
       showIdle()
     }
+  }
+
+  private func showFinishing() {
+    toolbar.phase = .finishing
+    toolbar.preview = nil
+    toolbar.microphoneEnabled = false
+    toolbar.audioLevels.removeAll()
+    toolbar.status = String(localized: "Transcribing…")
   }
 
   private func endDictation() {

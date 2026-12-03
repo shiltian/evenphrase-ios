@@ -55,6 +55,9 @@
       case (.soniox, .data(let pcm)) where configured:
         recordAudio(pcm)
       case (.deepgram, .string(#"{"type":"CloseStream"}"#)):
+        // Answer after a network-like delay, so tests cover a final transcript that arrives
+        // after iOS hides the keyboard.
+        try await Task.sleep(for: .seconds(1.5))
         if hasSignal {
           reply(
             #"{"type":"Results","start":1,"is_final":true,"channel":{"alternatives":[{"transcript":"the keyboard."}]}}"#

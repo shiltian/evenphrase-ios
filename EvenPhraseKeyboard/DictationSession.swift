@@ -11,6 +11,8 @@ enum DictationTimeout {
   static let microphoneInterruption = Duration.seconds(2)
   static let microphoneClose = Duration.seconds(3)
   static let transcription = Duration.seconds(8)
+  // Covers the transcription wait after the host app leaves the foreground.
+  static let backgroundFinish = DispatchTimeInterval.seconds(10)
   static let transport: TimeInterval = 140
 }
 
@@ -41,6 +43,10 @@ final class DictationSession {
     let before: String?
     let selection: String?
     let after: String?
+
+    func hasSameText(as other: Target) -> Bool {
+      before == other.before && selection == other.selection && after == other.after
+    }
   }
 
   enum Event: Equatable {
@@ -71,15 +77,15 @@ final class DictationSession {
     subsystem: "me.tianshilei.evenphrase.keyboard", category: "DictationTiming")
 
   let id = UUID()
-  let target: Target
+  private(set) var target: Target
   private let model: SpeechModel
   private let options: DictationOptions
   private let simulate: Bool
   private let tappedAt: Duration
   private let clock: DictationClock
   private let makeStream: StreamFactory
-  private let currentTarget: () -> Target?
-  private let receive: (DictationSession, Event) -> Void
+  private var currentTarget: () -> Target?
+  private var receive: (DictationSession, Event) -> Void
   private var state = State.starting
   private var apiKey: String?
   private var stream: (any LiveSpeechStream)?
@@ -91,6 +97,9 @@ final class DictationSession {
   private var receivedPreview = false
   private var stoppedAt: Duration?
   private var deadline: Task<Void, Never>?
+  private(set) var holdsTranscript = false
+  private var heldTranscript: String?
+  private var backgroundFinish: BackgroundFinish?
 
   init(
     target: Target, model: SpeechModel, options: DictationOptions, apiKey: String, simulate: Bool,
@@ -162,7 +171,7 @@ final class DictationSession {
   }
 
   func checkTarget() {
-    if currentTarget() != target { discard() }
+    if !holdsTranscript, currentTarget() != target { discard() }
   }
 
   // Ends the session after typing, editing, or a field change. Once listening has started, the
@@ -189,6 +198,40 @@ final class DictationSession {
       } catch {}
     }
     receive(self, .finishing)
+  }
+
+  // Keeps a stopped session's transcript while the host app is inactive and the keyboard may be
+  // hidden. The field check and insertion wait for `releaseTranscript()`.
+  func holdTranscript() {
+    guard state == .draining || state == .waitingForTranscript, !holdsTranscript else { return }
+    holdsTranscript = true
+    backgroundFinish = BackgroundFinish()
+  }
+
+  func releaseTranscript() {
+    guard holdsTranscript else { return }
+    holdsTranscript = false
+    backgroundFinish?.end()
+    backgroundFinish = nil
+    // iOS gives the field a new document identifier when the host returns, so only the text
+    // around the cursor can confirm that it is still the original field.
+    guard let current = currentTarget(), current.hasSameText(as: target) else {
+      discard()
+      return
+    }
+    target = current
+    if let text = heldTranscript {
+      heldTranscript = nil
+      deliver(text)
+    }
+  }
+
+  // Routes a held session to the keyboard controller that iOS shows when the host returns.
+  func attach(
+    currentTarget: @escaping () -> Target?, receive: @escaping (DictationSession, Event) -> Void
+  ) {
+    self.currentTarget = currentTarget
+    self.receive = receive
   }
 
   func microphoneDrained() {
@@ -268,18 +311,28 @@ final class DictationSession {
       }
       receive(self, .preview(preview))
     case .transcript(let text):
-      guard state == .waitingForTranscript else { return }
-      guard currentTarget() == target else {
-        discard()
-        return
-      }
-      if text.isEmpty {
-        cancel(.noSpeech)
+      guard state == .waitingForTranscript, heldTranscript == nil else { return }
+      if holdsTranscript {
+        heldTranscript = text
+        deadline?.cancel()
+        deadline = nil
       } else {
-        end(.transcript(text))
+        deliver(text)
       }
     case .failed(let issue):
       cancel(issue)
+    }
+  }
+
+  private func deliver(_ text: String) {
+    guard currentTarget() == target else {
+      discard()
+      return
+    }
+    if text.isEmpty {
+      cancel(.noSpeech)
+    } else {
+      end(.transcript(text))
     }
   }
 
@@ -289,9 +342,34 @@ final class DictationSession {
     state = .ended
     deadline?.cancel()
     deadline = nil
+    holdsTranscript = false
+    heldTranscript = nil
+    backgroundFinish?.end()
+    backgroundFinish = nil
     apiKey = nil
     stream?.cancel()
     stream = nil
     receive(self, .ended(outcome, stopCapture: stopCapture))
+  }
+}
+
+// Asks iOS for time to finish a stopped dictation's provider request after the host app leaves
+// the foreground. The time ends with the session, at the timeout, or when iOS reclaims it.
+private final class BackgroundFinish: Sendable {
+  private let finished = DispatchSemaphore(value: 0)
+
+  init() {
+    ProcessInfo.processInfo.performExpiringActivity(withReason: "Finish dictation") {
+      [finished] expired in
+      if expired {
+        finished.signal()
+      } else {
+        _ = finished.wait(timeout: .now() + DictationTimeout.backgroundFinish)
+      }
+    }
+  }
+
+  func end() {
+    finished.signal()
   }
 }

@@ -86,6 +86,63 @@ final class DictationSessionTests: XCTestCase {
       fixture.events.last, .ended(.failed(.dictationDiscarded), stopCapture: false))
   }
 
+  func testHeldTranscriptWaitsForTheReturnedField() {
+    let fixture = Fixture()
+    let session = fixture.startListening()
+    session.stop()
+    session.holdTranscript()
+    session.microphoneDrained()
+
+    fixture.focusedTarget = nil
+    session.checkTarget()
+    fixture.stream.receive?(.transcript("Spoken before the lock"))
+    fixture.clock.advance(by: .seconds(8))
+    XCTAssertEqual(fixture.events.last, .finishing)
+
+    // The returned field has a new document identifier but the same surrounding text.
+    let returned = DictationSession.Target(
+      document: UUID(), before: nil, selection: nil, after: nil)
+    fixture.focusedTarget = returned
+    session.releaseTranscript()
+    XCTAssertFalse(session.holdsTranscript)
+    XCTAssertEqual(session.target, returned)
+    XCTAssertEqual(
+      fixture.events.last, .ended(.transcript("Spoken before the lock"), stopCapture: false))
+  }
+
+  func testReleasedTranscriptIsDiscardedWhenTheTextChanged() {
+    let fixture = Fixture()
+    let session = fixture.startListening()
+    session.stop()
+    session.holdTranscript()
+    session.microphoneDrained()
+    fixture.stream.receive?(.transcript("For the original field"))
+
+    fixture.focusedTarget = .init(
+      document: fixture.target.document, before: "Other text", selection: nil, after: nil)
+    session.releaseTranscript()
+
+    XCTAssertEqual(
+      fixture.events.last, .ended(.failed(.dictationDiscarded), stopCapture: false))
+  }
+
+  func testReleaseBeforeTheTranscriptChecksTheReturnedField() {
+    let fixture = Fixture()
+    let session = fixture.startListening()
+    session.holdTranscript()
+    XCTAssertFalse(session.holdsTranscript, "Only a stopped session holds its transcript")
+
+    session.stop()
+    session.holdTranscript()
+    session.microphoneDrained()
+    fixture.focusedTarget = .init(document: UUID(), before: nil, selection: nil, after: nil)
+    session.releaseTranscript()
+    session.checkTarget()
+    fixture.stream.receive?(.transcript("After returning"))
+
+    XCTAssertEqual(fixture.events.last, .ended(.transcript("After returning"), stopCapture: false))
+  }
+
   func testFocusChangeClosesCaptureBeforeStop() {
     let fixture = Fixture()
     let session = fixture.startListening()

@@ -500,13 +500,19 @@ final class EvenPhraseUITests: XCTestCase {
     companion.terminate()
 
     let input = openHostField()
+    typingKey("a").tap()
+    let typed = input.value as? String ?? ""
     let mic = host.buttons["keyboard-microphone"]
     XCTAssertTrue(mic.isEnabled)
     mic.tap()
     waitUntilStreaming(host.staticTexts["dictation-status"])
+    // The simulated provider answers after the keyboard hides, and iOS shows a new keyboard
+    // controller on return.
     XCUIDevice.shared.press(.home)
     host.activate()
-    waitFor(NSPredicate(format: "value == %@", "Hello from the keyboard."), on: input, timeout: 7)
+    waitFor(
+      NSPredicate(format: "value == %@", typed + " Hello from the keyboard."), on: input,
+      timeout: 7)
     attachScreen("After returning to the host")
   }
 
