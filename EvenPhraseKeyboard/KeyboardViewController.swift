@@ -212,6 +212,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     } else {
       endDictation()
     }
+    OtherAudio.shared.resumeNow()
     super.viewWillDisappear(animated)
   }
 
@@ -344,6 +345,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     notice = nil
     toolbar.phase = .starting
     toolbar.status = String(localized: "Starting microphone…")
+    OtherAudio.shared.pause()
     microphone?.start(session.id, preferredSampleRate: model.preferredSampleRate)
     session.start()
   }
@@ -437,6 +439,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     guard self.microphone === microphone else { return }
     microphoneCloseDeadline?.cancel()
     microphoneCloseDeadline = nil
+    OtherAudio.shared.resumeAfterCapture()
     if !closed {
       microphone.invalidate()
       self.microphone = nil

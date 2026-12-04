@@ -10,6 +10,7 @@
 		A10000000000000000000001 /* EvenPhraseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* EvenPhraseApp.swift */; };
 		A10000000000000000000002 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* KeyboardViewController.swift */; };
 		A10000000000000000000003 /* WebMicrophone.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* WebMicrophone.swift */; };
+		A10000000000000000000033 /* OtherAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000028 /* OtherAudio.swift */; };
 		A10000000000000000000004 /* Capture.html in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* Capture.html */; };
 		A10000000000000000000005 /* EvenPhraseKeyboard.appex in Embed Keyboard Extension */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* EvenPhraseKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A10000000000000000000006 /* EvenPhraseUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* EvenPhraseUITests.swift */; };
@@ -113,6 +114,7 @@
 		A20000000000000000000001 /* EvenPhraseApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvenPhraseApp.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* WebMicrophone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebMicrophone.swift; sourceTree = "<group>"; };
+		A20000000000000000000028 /* OtherAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OtherAudio.swift; sourceTree = "<group>"; };
 		A20000000000000000000004 /* Capture.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = Capture.html; sourceTree = "<group>"; };
 		A20000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20000000000000000000006 /* EvenPhraseUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvenPhraseUITests.swift; sourceTree = "<group>"; };
@@ -203,6 +205,7 @@
 				A20000000000000000000016 /* SimulatedSpeechSocket.swift */,
 				A20000000000000000000011 /* KeyboardUIKit.h */,
 				A20000000000000000000003 /* WebMicrophone.swift */,
+				A20000000000000000000028 /* OtherAudio.swift */,
 				A20000000000000000000004 /* Capture.html */,
 				A20000000000000000000005 /* Info.plist */,
 			);
@@ -441,6 +444,7 @@
 				A10000000000000000000016 /* DictationText.swift in Sources */,
 				A10000000000000000000018 /* DictationIssue.swift in Sources */,
 				A10000000000000000000003 /* WebMicrophone.swift in Sources */,
+				A10000000000000000000033 /* OtherAudio.swift in Sources */,
 				A10000000000000000000009 /* VoiceSettings.swift in Sources */,
 				A1000000000000000000000F /* SpeechCatalog.swift in Sources */,
 				A1000000000000000000001A /* SettingsDestination.swift in Sources */,
