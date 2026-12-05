@@ -1002,35 +1002,18 @@
         }
       }
     },
-    "Listening · %@" : {
-      "comment" : "Elapsed dictation time.",
+    "Listening" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escuchando · %@"
+            "value" : "Escuchando"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在聆听 · %@"
-          }
-        }
-      }
-    },
-    "Listening · Connecting" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escuchando · Conectando"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在聆听 · 连接中"
+            "value" : "正在聆听"
           }
         }
       }
@@ -1757,22 +1740,6 @@
         }
       }
     },
-    "Starting microphone…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciando el micrófono…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在启动麦克风…"
-          }
-        }
-      }
-    },
     "Stop dictation" : {
       "localizations" : {
         "es" : {
@@ -1885,6 +1852,22 @@
         }
       }
     },
+    "Time Left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo restante"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余时间"
+          }
+        }
+      }
+    },
     "Topic or setting" : {
       "localizations" : {
         "es" : {
@@ -1913,22 +1896,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在转写"
-          }
-        }
-      }
-    },
-    "Transcribing…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transcribiendo…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在转写…"
           }
         }
       }

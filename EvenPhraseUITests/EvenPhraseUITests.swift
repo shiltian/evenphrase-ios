@@ -182,7 +182,7 @@ final class EvenPhraseUITests: XCTestCase {
     enableKeyboard(fullAccess: false)
 
     let mic = host.buttons["keyboard-microphone"]
-    let status = host.staticTexts["dictation-status"]
+    let status = dictationStatus
     var input = openHostField()
     XCTAssertFalse(mic.isEnabled)
     XCTAssertEqual(status.label, "Allow Full Access in Settings")
@@ -230,7 +230,7 @@ final class EvenPhraseUITests: XCTestCase {
     for attempt in 1...2 {
       XCTAssertEqual(host.state, .runningForeground)
       mic.tap()
-      waitUntilStreaming(status)
+      waitUntilStreaming()
       attachScreen("Capture attempt \(attempt)")
       XCTAssertEqual(companion.state, .notRunning)
       XCTAssertEqual(host.state, .runningForeground)
@@ -246,7 +246,7 @@ final class EvenPhraseUITests: XCTestCase {
     }
 
     mic.tap()
-    waitUntilStreaming(status)
+    waitUntilStreaming()
     let letter = typingKey("b")
     let typedDuringRecording = (input.value as? String ?? "") + letter.label
     letter.tap()
@@ -256,14 +256,14 @@ final class EvenPhraseUITests: XCTestCase {
 
     let previousText = input.value as? String
     mic.tap()
-    waitUntilStreaming(status)
+    waitUntilStreaming()
     host.buttons["keyboard-cancel"].tap()
     waitFor(NSPredicate(format: "enabled == true"), on: mic, timeout: 4)
     XCTAssertEqual(input.value as? String, previousText)
     XCTAssertFalse(status.exists)
 
     mic.tap()
-    waitUntilStreaming(status)
+    waitUntilStreaming()
     let second = host.textFields["host-second-input"]
     second.tap()
     waitFor(NSPredicate(format: "label == %@", "Dictate"), on: mic, timeout: 4)
@@ -478,7 +478,7 @@ final class EvenPhraseUITests: XCTestCase {
     let mic = host.buttons["keyboard-microphone"]
     waitFor(NSPredicate(format: "enabled == true"), on: mic, timeout: 4)
     mic.tap()
-    waitUntilStreaming(host.staticTexts["dictation-status"])
+    waitUntilStreaming()
 
     let wholeNumber = host.textFields["host-whole-number"]
     wholeNumber.tap()
@@ -505,7 +505,7 @@ final class EvenPhraseUITests: XCTestCase {
     let mic = host.buttons["keyboard-microphone"]
     XCTAssertTrue(mic.isEnabled)
     mic.tap()
-    waitUntilStreaming(host.staticTexts["dictation-status"])
+    waitUntilStreaming()
     // The simulated provider answers after the keyboard hides, and iOS shows a new keyboard
     // controller on return.
     XCUIDevice.shared.press(.home)
@@ -530,22 +530,22 @@ final class EvenPhraseUITests: XCTestCase {
     let before = input.value as? String
     let transitions = host.staticTexts["host-inactive-transitions"].label
     let mic = host.buttons["keyboard-microphone"]
-    let status = host.staticTexts["dictation-status"]
     XCTAssertTrue(mic.isEnabled)
     let idleMicPosition = mic.frame.midY
     mic.tap()
-    waitUntilStreaming(status)
-    let preview = host.staticTexts["dictation-preview"]
+    waitUntilStreaming()
+    let preview = host.descendants(matching: .any).matching(identifier: "dictation-preview")
+      .firstMatch
     XCTAssertTrue(preview.waitForExistence(timeout: 5), provider)
     XCTAssertTrue(preview.label.hasPrefix("Hello from"), provider)
-    XCTAssertLessThan(preview.frame.midY, status.frame.midY)
+    XCTAssertFalse(dictationStatus.exists)
     XCTAssertEqual(mic.frame.midY, idleMicPosition, accuracy: 1)
     XCTAssertEqual(input.value as? String, before)
     attachScreen("\(provider) live preview")
 
     mic.tap()
     waitFor(NSPredicate(format: "value == %@", "Hello from the keyboard."), on: input, timeout: 7)
-    XCTAssertFalse(preview.exists)
+    waitFor(NSPredicate(format: "exists == false"), on: preview, timeout: 2)
     XCTAssertEqual(host.state, .runningForeground)
     XCTAssertEqual(host.staticTexts["host-inactive-transitions"].label, transitions)
     XCTAssertEqual(companion.state, .notRunning)
@@ -699,11 +699,16 @@ final class EvenPhraseUITests: XCTestCase {
     XCTAssertEqual(field.value as? String, label)
   }
 
-  private func waitUntilStreaming(_ status: XCUIElement) {
+  // The visible toolbar shows notices only. Dictation progress is in the mic's VoiceOver text.
+  private var dictationStatus: XCUIElement {
+    host.descendants(matching: .any).matching(identifier: "dictation-status").firstMatch
+  }
+
+  // The mic reports elapsed time once audio reaches the provider.
+  private func waitUntilStreaming() {
     waitFor(
-      NSPredicate(
-        format: "label BEGINSWITH %@ AND NOT (label CONTAINS %@)", "Listening", "Connecting"),
-      on: status, timeout: 8)
+      NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Stop dictation", "0:"),
+      on: host.buttons["keyboard-microphone"], timeout: 8)
   }
 
   private func waitFor(_ predicate: NSPredicate, on element: XCUIElement, timeout: TimeInterval) {

@@ -13,7 +13,7 @@ final class KeyboardViewController: KeyboardInputViewController {
   private var dictation: DictationSession?
   private var microphoneCloseDeadline: Task<Void, Never>?
   private var notice: DictationIssue?
-  private var showsAudioLevel = true
+  private var recordingEnds: Duration?
   private var hostObservations: [Task<Void, Never>] = []
   private var hostActive = true
 
@@ -188,7 +188,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     let haptics = settings.isEnabled(.keyHaptics)
     if feedback.isAudioFeedbackEnabled != sounds { feedback.isAudioFeedbackEnabled = sounds }
     if feedback.isHapticFeedbackEnabled != haptics { feedback.isHapticFeedbackEnabled = haptics }
-    showsAudioLevel = settings.isEnabled(.audioLevel)
+    toolbar.showsAudioLevel = settings.isEnabled(.audioLevel)
   }
 
   private func tapHaptic() {
@@ -265,9 +265,11 @@ final class KeyboardViewController: KeyboardInputViewController {
     let issue = setupIssue ?? notice
     toolbar.phase = .idle
     toolbar.microphoneEnabled = enabled
-    toolbar.status = issue?.message
-    toolbar.recovery = issue?.settingsDestination
+    toolbar.issue = issue
+    toolbar.preview = nil
     toolbar.audioLevels.removeAll()
+    toolbar.elapsedSeconds = nil
+    toolbar.remainingSeconds = nil
     toolbar.languages =
       hasFullAccess ? .init(model: model, preferred: settings.preferredLanguages) : nil
     if enabled, setupIssue == nil, supportsDictation, microphone == nil { prepareMicrophone() }
@@ -343,8 +345,9 @@ final class KeyboardViewController: KeyboardInputViewController {
       receive: { [weak self] session, event in self?.receive(event, from: session) })
     dictation = session
     notice = nil
+    recordingEnds = tappedAt + DictationTimeout.recording
     toolbar.phase = .starting
-    toolbar.status = String(localized: "Starting microphone…")
+    toolbar.issue = nil
     OtherAudio.shared.pause()
     microphone?.start(session.id, preferredSampleRate: model.preferredSampleRate)
     session.start()
@@ -373,14 +376,12 @@ final class KeyboardViewController: KeyboardInputViewController {
     switch event {
     case .listening:
       toolbar.phase = .listening
-      toolbar.status = String(localized: "Listening · Connecting")
       tapHaptic()
     case .elapsedSeconds(let seconds):
-      let elapsed = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
-      toolbar.status = String(
-        localized: "Listening · \(elapsed)", comment: "Elapsed dictation time.")
+      toolbar.elapsedSeconds = seconds
+      toolbar.remainingSeconds = remainingRecordingSeconds
     case .audioLevel(let level):
-      if showsAudioLevel { toolbar.appendAudioLevel(level) }
+      if toolbar.showsAudioLevel { toolbar.appendAudioLevel(level) }
     case .preview(let text):
       toolbar.preview = text
     case .finishing:
@@ -410,12 +411,21 @@ final class KeyboardViewController: KeyboardInputViewController {
     }
   }
 
+  // Seconds left before the session stops itself, once that is close enough to show.
+  private var remainingRecordingSeconds: Int? {
+    guard let recordingEnds else { return nil }
+    let remaining = (recordingEnds - DictationClock.continuous.now) / .seconds(1)
+    guard remaining <= Double(DictationToolbar.countdownSeconds) else { return nil }
+    return max(0, Int(remaining.rounded(.up)))
+  }
+
+  // The last live transcript stays visible until the final text is inserted.
   private func showFinishing() {
     toolbar.phase = .finishing
-    toolbar.preview = nil
+    toolbar.issue = nil
     toolbar.microphoneEnabled = false
     toolbar.audioLevels.removeAll()
-    toolbar.status = String(localized: "Transcribing…")
+    toolbar.remainingSeconds = nil
   }
 
   private func endDictation() {
