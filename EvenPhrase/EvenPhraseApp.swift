@@ -79,9 +79,9 @@ private struct SettingsView: View {
         Section {
           NavigationLink(value: SettingsPage.keyboardSetup) {
             if microphonePermission == .granted {
-              Label("Keyboard Setup", systemImage: "keyboard")
+              SettingsLabel("Keyboard Setup", symbol: "checklist", color: .blue)
             } else {
-              Label("Allow Microphone", systemImage: "mic")
+              SettingsLabel("Allow Microphone", symbol: "mic.fill", color: .red)
             }
           }
           .accessibilityIdentifier("keyboard-setup")
@@ -89,45 +89,63 @@ private struct SettingsView: View {
 
         Section("Speech Recognition") {
           NavigationLink(value: SettingsPage.speechModel) {
-            LabeledContent("Speech Model") {
+            LabeledContent {
               VStack(alignment: .trailing, spacing: 2) {
                 Text(selection.model.title)
-                  .foregroundStyle(.primary)
                 Text(selection.provider.title)
                   .font(.subheadline)
-                  .foregroundStyle(.secondary)
               }
               .multilineTextAlignment(.trailing)
+            } label: {
+              SettingsLabel("Speech Model", symbol: "waveform.and.mic", color: .indigo)
             }
           }
           .accessibilityIdentifier("speech-model")
 
           NavigationLink(value: SettingsPage.apiKey(selection.provider)) {
-            LabeledContent("API Key") { Text(keyStatus.title) }
+            LabeledContent {
+              Text(keyStatus.title)
+            } label: {
+              SettingsLabel("API Key", symbol: "key.fill", color: .gray)
+            }
           }
           .accessibilityIdentifier("speech-credentials")
 
-          NavigationLink("Model Settings", value: SettingsPage.modelSettings)
-            .accessibilityIdentifier("model-settings")
+          NavigationLink(value: SettingsPage.modelSettings) {
+            SettingsLabel("Model Settings", symbol: "slider.horizontal.3", color: .teal)
+          }
+          .accessibilityIdentifier("model-settings")
         }
 
         Section("Dictation") {
           NavigationLink(value: SettingsPage.speechLanguages) {
-            LabeledContent("Speech Languages", value: speechLanguages.summary)
+            LabeledContent {
+              Text(speechLanguages.summary)
+            } label: {
+              SettingsLabel("Speech Languages", symbol: "globe", color: .blue)
+            }
           }
           .accessibilityIdentifier("speech-languages")
 
-          NavigationLink("Vocabulary Hints", value: SettingsPage.vocabularyHints)
+          NavigationLink(value: SettingsPage.vocabularyHints) {
+            SettingsLabel("Vocabulary Hints", symbol: "character.book.closed.fill", color: .orange)
+          }
 
-          Toggle("Live Preview", isOn: enabled(.livePreview))
-            .accessibilityIdentifier("speech-live-preview")
-          Toggle("Show Audio Level", isOn: enabled(.audioLevel))
-            .accessibilityIdentifier("keyboard-audio-level")
+          Toggle(isOn: enabled(.livePreview)) {
+            SettingsLabel("Live Preview", symbol: "captions.bubble.fill", color: .green)
+          }
+          .accessibilityIdentifier("speech-live-preview")
+          Toggle(isOn: enabled(.audioLevel)) {
+            SettingsLabel("Show Audio Level", symbol: "waveform", color: .pink)
+          }
+          .accessibilityIdentifier("keyboard-audio-level")
         }
 
         Section {
-          NavigationLink("Keyboard", value: SettingsPage.keyboardPreferences)
-            .accessibilityIdentifier("keyboard-preferences")
+          NavigationLink(value: SettingsPage.keyboardPreferences) {
+            SettingsLabel("Keyboard", symbol: "keyboard.fill", color: .gray)
+          }
+          .accessibilityIdentifier("keyboard-preferences")
         } footer: {
           AppInfoFooter()
         }
@@ -196,6 +214,42 @@ private struct SettingsView: View {
       settingsError = true
       return false
     }
+  }
+}
+
+// A row title with a colored symbol tile, as in the Settings app.
+private struct SettingsLabel: View {
+  let title: LocalizedStringResource
+  let symbol: String
+  let color: Color
+
+  init(_ title: LocalizedStringResource, symbol: String, color: Color) {
+    self.title = title
+    self.symbol = symbol
+    self.color = color
+  }
+
+  var body: some View {
+    Label {
+      Text(title)
+    } icon: {
+      SettingsIcon(symbol: symbol, color: color)
+    }
+  }
+}
+
+private struct SettingsIcon: View {
+  let symbol: String
+  let color: Color
+  @ScaledMetric(relativeTo: .body) private var size: CGFloat = 30
+
+  var body: some View {
+    Image(systemName: symbol)
+      .font(.system(size: size * 0.53, weight: .semibold))
+      .foregroundStyle(.white)
+      .frame(width: size, height: size)
+      .background(color.gradient, in: .rect(cornerRadius: size * 0.26, style: .continuous))
+      .accessibilityHidden(true)
   }
 }
 
@@ -456,8 +510,20 @@ private struct KeyboardSetupView: View {
   var body: some View {
     Form {
       Section("Microphone") {
-        Text(permissionStatus)
-          .accessibilityIdentifier("microphone-permission")
+        HStack {
+          Label {
+            Text(permissionStatus)
+              .accessibilityIdentifier("microphone-permission")
+          } icon: {
+            SettingsIcon(symbol: "mic.fill", color: .red)
+          }
+          Spacer()
+          if permission == .granted {
+            Image(systemName: "checkmark.circle.fill")
+              .foregroundStyle(.green)
+              .accessibilityHidden(true)
+          }
+        }
         if permission == .undetermined {
           Button("Allow Microphone Access") {
             Task {
@@ -473,25 +539,30 @@ private struct KeyboardSetupView: View {
         }
       }
 
-      Section("Add the keyboard") {
-        Text(
-          "In Settings, open General → Keyboard → Keyboards. Add EvenPhrase and turn on Allow Full Access."
-        )
+      Section {
+        SetupStep(1, "Open Settings → General → Keyboard → Keyboards.")
+        SetupStep(2, "Tap Add New Keyboard, then choose EvenPhrase.")
+        SetupStep(3, "Tap EvenPhrase and turn on Allow Full Access.")
+      } header: {
+        Text("Add the keyboard")
+      } footer: {
         Text("Full Access lets the keyboard connect directly to your chosen speech provider.")
-          .foregroundStyle(.secondary)
       }
 
       Section(provider.title) {
         NavigationLink(value: SettingsPage.apiKey(provider)) {
-          LabeledContent("API Key") { Text(keyStatus.title) }
+          LabeledContent {
+            Text(keyStatus.title)
+          } label: {
+            SettingsLabel("API Key", symbol: "key.fill", color: .gray)
+          }
         }
         .accessibilityIdentifier("setup-api-key")
       }
 
       Section("Dictate in another app") {
-        Text(
-          "Select EvenPhrase with the globe key. Tap the mic to start, then tap Stop to insert the transcript."
-        )
+        SetupStep(1, "In any app, tap a text field and switch to EvenPhrase with the globe key.")
+        SetupStep(2, "Tap the mic and speak, then tap Stop to insert your words.")
       }
     }
     .navigationTitle("Keyboard Setup")
@@ -513,5 +584,26 @@ private struct KeyboardSetupView: View {
   private func refresh() {
     permission = AVAudioApplication.shared.recordPermission
     keyStatus = APIKeyStatus(for: provider, settings: settings)
+  }
+}
+
+private struct SetupStep: View {
+  let number: Int
+  let text: LocalizedStringResource
+
+  init(_ number: Int, _ text: LocalizedStringResource) {
+    self.number = number
+    self.text = text
+  }
+
+  var body: some View {
+    Label {
+      Text(text)
+    } icon: {
+      Image(systemName: "\(number).circle.fill")
+        .font(.title2)
+        .foregroundStyle(.tint)
+        .accessibilityHidden(true)
+    }
   }
 }

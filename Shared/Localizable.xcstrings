@@ -970,18 +970,18 @@
         }
       }
     },
-    "In Settings, open General → Keyboard → Keyboards. Add EvenPhrase and turn on Allow Full Access." : {
+    "In any app, tap a text field and switch to EvenPhrase with the globe key." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En Ajustes, ve a General → Teclado → Teclados. Añade EvenPhrase y activa «Permitir acceso total»."
+            "value" : "En cualquier app, toca un campo de texto y cambia a EvenPhrase con la tecla del globo."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“设置”中打开“通用 → 键盘 → 键盘”。添加 EvenPhrase 并开启“允许完全访问”。"
+            "value" : "在任意 App 中点按文本框，然后使用地球键切换到 EvenPhrase。"
           }
         }
       }
@@ -1418,6 +1418,22 @@
         }
       }
     },
+    "Open Settings → General → Keyboard → Keyboards." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Ajustes → General → Teclado → Teclados."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开“设置 → 通用 → 键盘 → 键盘”。"
+          }
+        }
+      }
+    },
     "Privacy Policy" : {
       "localizations" : {
         "es" : {
@@ -1576,22 +1592,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索语言"
-          }
-        }
-      }
-    },
-    "Select EvenPhrase with the globe key. Tap the mic to start, then tap Stop to insert the transcript." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selecciona EvenPhrase con la tecla del globo. Toca el micrófono para empezar y luego toca Detener para insertar el texto transcrito."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用地球键切换到 EvenPhrase。点按麦克风开始听写，再点按停止即可插入转写文本。"
           }
         }
       }
@@ -1804,6 +1804,38 @@
         }
       }
     },
+    "Tap Add New Keyboard, then choose EvenPhrase." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca «Añadir nuevo teclado» y elige EvenPhrase."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按“添加新键盘”，然后选择 EvenPhrase。"
+          }
+        }
+      }
+    },
+    "Tap EvenPhrase and turn on Allow Full Access." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca EvenPhrase y activa «Permitir acceso total»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按 EvenPhrase，然后开启“允许完全访问”。"
+          }
+        }
+      }
+    },
     "Tap Haptics" : {
       "localizations" : {
         "es" : {
@@ -1816,6 +1848,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "触感反馈"
+          }
+        }
+      }
+    },
+    "Tap the mic and speak, then tap Stop to insert your words." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el micrófono y habla. Luego toca Detener para insertar tus palabras."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按麦克风开始说话，再点按停止即可插入文字。"
           }
         }
       }
