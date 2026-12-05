@@ -24,32 +24,34 @@ enum DictationIssue: Error, Equatable {
 
   var message: String {
     switch self {
-    case .fullAccess: String(localized: "Allow Full Access in Settings")
-    case .missingKey: String(localized: "Add the provider’s API key in EvenPhrase")
-    case .rejectedKey(let provider): String(localized: "Check the \(provider.title) API key")
-    case .keyUnavailable: String(localized: "Can’t read the API key. Tap to retry.")
-    case .microphonePermission: String(localized: "Allow microphone access in Settings")
-    case .microphoneUnavailable: String(localized: "Microphone unavailable. Tap to retry.")
-    case .microphoneDidNotStart: String(localized: "Microphone did not start. Tap to retry.")
-    case .microphoneInterrupted: String(localized: "Mic interrupted. Tap to retry.")
-    case .microphoneDidNotStop: String(localized: "Microphone did not stop. Tap to retry.")
-    case .unsupportedMicrophoneFormat: String(localized: "Unsupported microphone format")
-    case .transcriptionTimeout: String(localized: "Transcription timed out. Tap to retry.")
-    case .noSpeech: String(localized: "No speech recognized")
+    case .fullAccess: String(localized: "Allow Full Access to dictate")
+    case .missingKey(let provider): String(localized: "Add your \(provider.title) API key")
+    case .rejectedKey(let provider):
+      String(localized: "\(provider.title) didn’t accept your API key")
+    case .keyUnavailable: String(localized: "Couldn’t read your API key. Try again.")
+    case .microphonePermission: String(localized: "Allow microphone access to dictate")
+    case .microphoneUnavailable: String(localized: "Microphone unavailable. Try again.")
+    case .microphoneDidNotStart: String(localized: "Couldn’t start the microphone. Try again.")
+    case .microphoneInterrupted: String(localized: "Dictation was interrupted. Try again.")
+    case .microphoneDidNotStop: String(localized: "Couldn’t finish dictation. Try again.")
+    case .unsupportedMicrophoneFormat: String(localized: "This microphone isn’t supported")
+    case .transcriptionTimeout: String(localized: "Transcription took too long. Try again.")
+    case .noSpeech: String(localized: "Didn’t catch that. Try again.")
     case .dictationDiscarded:
       String(
-        localized: "Dictation discarded",
+        localized: "Dictation canceled",
         comment: "Typing, editing, or changing fields canceled a dictation before insertion.")
-    case .connectionTooSlow: String(localized: "Connection too slow. Tap to retry.")
+    case .connectionTooSlow: String(localized: "Connection is too slow. Try again.")
     case .billing(let provider):
-      String(localized: "Check \(provider.title) billing or usage budget")
-    case .usageLimit(let provider): String(localized: "\(provider.title) usage limit reached")
+      String(localized: "Check your \(provider.title) billing or budget")
+    case .usageLimit(let provider):
+      String(localized: "You’ve reached your \(provider.title) usage limit")
     case .transcriptionFailed(let provider):
-      String(localized: "\(provider.title) couldn’t transcribe this audio")
+      String(localized: "\(provider.title) couldn’t transcribe that")
     case .disconnected(let provider):
-      String(localized: "\(provider.title) disconnected. Tap to retry.")
+      String(localized: "Lost connection to \(provider.title). Try again.")
     case .elevenLabsTermsNotAccepted:
-      String(localized: "Accept the Scribe terms in your ElevenLabs dashboard.")
+      String(localized: "Accept the Scribe terms in your ElevenLabs account")
     case .languageSaveFailed: String(localized: "Couldn’t save languages")
     }
   }

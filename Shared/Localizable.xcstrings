@@ -40,50 +40,34 @@
         }
       }
     },
-    "%@ couldn’t transcribe this audio" : {
+    "%@ couldn’t transcribe that" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ no pudo transcribir el audio"
+            "value" : "%@ no pudo transcribirlo"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 无法转写这段音频"
+            "value" : "%@ 无法转写这段语音"
           }
         }
       }
     },
-    "%@ disconnected. Tap to retry." : {
+    "%@ didn’t accept your API key" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ se desconectó. Toca para reintentar."
+            "value" : "%@ no aceptó tu clave API"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 已断开连接。点按重试。"
-          }
-        }
-      }
-    },
-    "%@ usage limit reached" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se alcanzó el límite de uso de %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已达到 %@ 的用量上限"
+            "value" : "%@ 未接受你的 API 密钥"
           }
         }
       }
@@ -184,18 +168,18 @@
         }
       }
     },
-    "Accept the Scribe terms in your ElevenLabs dashboard." : {
+    "Accept the Scribe terms in your ElevenLabs account" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acepta las condiciones de Scribe en el panel de ElevenLabs."
+            "value" : "Acepta los términos de Scribe en tu cuenta de ElevenLabs"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在 ElevenLabs 控制台接受 Scribe 的服务条款。"
+            "value" : "请在 ElevenLabs 账户中接受 Scribe 的服务条款"
           }
         }
       }
@@ -232,22 +216,6 @@
         }
       }
     },
-    "Add the provider’s API key in EvenPhrase" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade la clave API en EvenPhrase"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在 EvenPhrase 中添加服务商的 API 密钥"
-          }
-        }
-      }
-    },
     "Add words you often dictate. When enabled, these terms go to your selected provider with each dictation." : {
       "localizations" : {
         "es" : {
@@ -264,18 +232,34 @@
         }
       }
     },
-    "Allow Full Access in Settings" : {
+    "Add your %@ API key" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permite el acceso total en Ajustes"
+            "value" : "Añade tu clave API de %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在设置中开启“允许完全访问”"
+            "value" : "添加你的 %@ API 密钥"
+          }
+        }
+      }
+    },
+    "Allow Full Access to dictate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite el acceso total para dictar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启“允许完全访问”以使用听写"
           }
         }
       }
@@ -328,18 +312,18 @@
         }
       }
     },
-    "Allow microphone access in Settings" : {
+    "Allow microphone access to dictate" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permite el micrófono en Ajustes"
+            "value" : "Permite el acceso al micrófono para dictar"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在设置中允许访问麦克风"
+            "value" : "允许访问麦克风以使用听写"
           }
         }
       }
@@ -472,22 +456,6 @@
         }
       }
     },
-    "Can’t read the API key. Tap to retry." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo leer la clave API. Toca para reintentar."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取 API 密钥。点按重试。"
-          }
-        }
-      }
-    },
     "Character Preview" : {
       "localizations" : {
         "es" : {
@@ -504,34 +472,18 @@
         }
       }
     },
-    "Check %@ billing or usage budget" : {
+    "Check your %@ billing or budget" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisa el presupuesto o la facturación de %@"
+            "value" : "Revisa la facturación o el presupuesto de %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请检查 %@ 的账单或用量预算"
-          }
-        }
-      }
-    },
-    "Check the %@ API key" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisa la clave API de %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请检查 %@ API 密钥"
+            "value" : "请检查你的 %@ 账单或预算"
           }
         }
       }
@@ -585,18 +537,18 @@
         }
       }
     },
-    "Connection too slow. Tap to retry." : {
+    "Connection is too slow. Try again." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conexión lenta. Toca para reintentar."
+            "value" : "La conexión es demasiado lenta. Inténtalo de nuevo."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "连接过慢。点按重试。"
+            "value" : "网络连接过慢，请重试。"
           }
         }
       }
@@ -613,6 +565,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法访问 EvenPhrase 的设置或钥匙串。"
+          }
+        }
+      }
+    },
+    "Couldn’t finish dictation. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo terminar el dictado. Inténtalo de nuevo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法完成听写，请重试。"
+          }
+        }
+      }
+    },
+    "Couldn’t read your API key. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer tu clave API. Inténtalo de nuevo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取你的 API 密钥，请重试。"
           }
         }
       }
@@ -661,6 +645,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法保存设置"
+          }
+        }
+      }
+    },
+    "Couldn’t start the microphone. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo iniciar el micrófono. Inténtalo de nuevo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法启动麦克风，请重试。"
           }
         }
       }
@@ -745,19 +745,51 @@
         }
       }
     },
-    "Dictation discarded" : {
+    "Dictation canceled" : {
       "comment" : "Typing, editing, or changing fields canceled a dictation before insertion.",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dictado descartado"
+            "value" : "Dictado cancelado"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已舍弃听写"
+            "value" : "听写已取消"
+          }
+        }
+      }
+    },
+    "Dictation was interrupted. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se interrumpió el dictado. Inténtalo de nuevo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写已中断，请重试。"
+          }
+        }
+      }
+    },
+    "Didn’t catch that. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se entendió. Inténtalo de nuevo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有听清，请重试。"
           }
         }
       }
@@ -1034,6 +1066,22 @@
         }
       }
     },
+    "Lost connection to %@. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perdió la conexión con %@. Inténtalo de nuevo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 %@ 的连接已断开，请重试。"
+          }
+        }
+      }
+    },
     "Low" : {
       "localizations" : {
         "es" : {
@@ -1078,22 +1126,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中"
-          }
-        }
-      }
-    },
-    "Mic interrupted. Tap to retry." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Micrófono interrumpido. Toca para reintentar."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "麦克风已中断。点按重试。"
           }
         }
       }
@@ -1146,38 +1178,6 @@
         }
       }
     },
-    "Microphone did not start. Tap to retry." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El micrófono no se inició. Toca para reintentar."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "麦克风未启动。点按重试。"
-          }
-        }
-      }
-    },
-    "Microphone did not stop. Tap to retry." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El micrófono no se detuvo. Toca para reintentar."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "麦克风未停止。点按重试。"
-          }
-        }
-      }
-    },
     "Microphone permission required" : {
       "localizations" : {
         "es" : {
@@ -1194,18 +1194,18 @@
         }
       }
     },
-    "Microphone unavailable. Tap to retry." : {
+    "Microphone unavailable. Try again." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Micrófono no disponible. Toca para reintentar."
+            "value" : "Micrófono no disponible. Inténtalo de nuevo."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "麦克风不可用。点按重试。"
+            "value" : "麦克风不可用，请重试。"
           }
         }
       }
@@ -1270,22 +1270,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近场适用于靠近说话者的麦克风，远场适用于采集室内声音。"
-          }
-        }
-      }
-    },
-    "No speech recognized" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se detectó voz"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未识别到语音"
           }
         }
       }
@@ -1852,6 +1836,22 @@
         }
       }
     },
+    "This microphone isn’t supported" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este micrófono no es compatible"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持此麦克风"
+          }
+        }
+      }
+    },
     "Time Left" : {
       "localizations" : {
         "es" : {
@@ -1932,18 +1932,18 @@
         }
       }
     },
-    "Transcription timed out. Tap to retry." : {
+    "Transcription took too long. Try again." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La transcripción tardó demasiado. Toca para reintentar."
+            "value" : "La transcripción tardó demasiado. Inténtalo de nuevo."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "转写超时。点按重试。"
+            "value" : "转写耗时过长，请重试。"
           }
         }
       }
@@ -1977,22 +1977,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不可用"
-          }
-        }
-      }
-    },
-    "Unsupported microphone format" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Formato de micrófono incompatible"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不支持此麦克风格式"
           }
         }
       }
@@ -2181,6 +2165,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的语言偏好适用于所有模型。每个模型只使用它支持的语言。"
+          }
+        }
+      }
+    },
+    "You’ve reached your %@ usage limit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has alcanzado el límite de uso de %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已达到你的 %@ 用量上限"
           }
         }
       }

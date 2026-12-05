@@ -185,7 +185,7 @@ final class EvenPhraseUITests: XCTestCase {
     let status = dictationStatus
     var input = openHostField()
     XCTAssertFalse(mic.isEnabled)
-    XCTAssertEqual(status.label, "Allow Full Access in Settings")
+    XCTAssertEqual(status.label, "Allow Full Access to dictate")
     typeTestLetter(into: input)
     let typedOffline = input.value as? String ?? ""
     typingKey("Keyboard Type - numeric").tap()
@@ -208,7 +208,7 @@ final class EvenPhraseUITests: XCTestCase {
     enableKeyboard()
     input = openHostField()
     XCTAssertFalse(mic.isEnabled)
-    XCTAssertEqual(status.label, "Add the provider’s API key in EvenPhrase")
+    XCTAssertEqual(status.label, "Add your Deepgram API key")
     typeTestLetter(into: input)
 
     host.buttons["keyboard-menu"].tap()
@@ -252,7 +252,7 @@ final class EvenPhraseUITests: XCTestCase {
     letter.tap()
     waitFor(NSPredicate(format: "enabled == true"), on: mic, timeout: 4)
     XCTAssertEqual(input.value as? String, typedDuringRecording)
-    XCTAssertEqual(status.label, "Dictation discarded")
+    XCTAssertEqual(status.label, "Dictation canceled")
 
     let previousText = input.value as? String
     mic.tap()
@@ -269,7 +269,7 @@ final class EvenPhraseUITests: XCTestCase {
     waitFor(NSPredicate(format: "label == %@", "Dictate"), on: mic, timeout: 4)
     XCTAssertEqual(input.value as? String, previousText)
     XCTAssertEqual(second.value as? String, "Second field")
-    XCTAssertEqual(status.label, "Dictation discarded")
+    XCTAssertEqual(status.label, "Dictation canceled")
     XCTAssertEqual(host.staticTexts["host-inactive-transitions"].label, transitions)
     XCTAssertEqual(companion.state, .notRunning)
 
