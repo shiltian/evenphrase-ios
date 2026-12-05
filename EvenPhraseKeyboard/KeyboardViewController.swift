@@ -428,6 +428,16 @@ final class KeyboardViewController: KeyboardInputViewController {
     toolbar.remainingSeconds = nil
   }
 
+  // Typing continues past a notice, so the notice goes away. Typing during dictation ends it.
+  fileprivate func willType() {
+    if let dictation {
+      dictation.discard()
+    } else if let shown = notice {
+      notice = nil
+      if toolbar.issue == shown { toolbar.issue = nil }
+    }
+  }
+
   private func endDictation() {
     dictation?.cancel()
   }
@@ -467,7 +477,7 @@ final class KeyboardViewController: KeyboardInputViewController {
     ) -> KeyboardAction.GestureAction? {
       guard let perform = super.action(for: gesture, on: action) else { return nil }
       return { controller in
-        (controller as? KeyboardViewController)?.dictation?.discard()
+        (controller as? KeyboardViewController)?.willType()
         perform(controller)
       }
     }
