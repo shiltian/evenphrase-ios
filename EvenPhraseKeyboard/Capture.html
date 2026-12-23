@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>EvenPhrase Microphone</title>
+<body>
+<script id="worklet-source" type="text/plain">
+class PCMCapture extends AudioWorkletProcessor {
+    constructor() {
+        super();
+        this.packetLength = Math.round(sampleRate / 20);
+        this.packet = new Int16Array(this.packetLength);
+        this.offset = 0;
+        // Frames to send as silence while the start cue plays, so the cue stays out of the speech.
+        this.silentFrames = 0;
+        this.port.onmessage = ({ data }) => {
+            if (data?.silence) {
+                this.silentFrames = Math.max(this.silentFrames, data.silence);
+                return;
+            }
+            if (data !== "flush") return;
+            const tail = this.packet.slice(0, this.offset).buffer;
+            this.offset = 0;
+            this.port.postMessage({ tail }, [tail]);
+        };
+    }
+
+    process(inputs) {
+        const channel = inputs[0]?.[0];
+        if (!channel) return true;
+
+        for (const input of channel) {
+            const sample = this.silentFrames > 0 ? 0 : input;
+            if (this.silentFrames > 0) this.silentFrames--;
+            const bounded = Math.max(-1, Math.min(1, sample));
+            this.packet[this.offset++] = Math.round(bounded * 32767);
+            if (this.offset === this.packetLength) {
+                const packet = this.packet.buffer;
+                this.port.postMessage(packet, [packet]);
+                this.packet = new Int16Array(this.packetLength);
+                this.offset = 0;
+            }
+        }
+        return true;
+    }
+}
+
+registerProcessor("pcm-capture", PCMCapture);
+</script>
+<script>
+    let capture = null;
+    let closing = null;
+
+    function post(message) {
+        window.webkit.messageHandlers.voiceCapture.postMessage(message);
+    }
+
+    function encode(packet) {
+        return btoa(String.fromCharCode(...new Uint8Array(packet)));
+    }
+
+    function drain(port) {
+        return new Promise(resolve => {
+            const pending = [];
+            const timer = setTimeout(() => resolve(pending), 100);
+            port.onmessage = ({ data }) => {
+                if (data.tail) {
+                    clearTimeout(timer);
+                    if (data.tail.byteLength) pending.push(encode(data.tail));
+                    resolve(pending);
+                } else {
+                    pending.push(encode(data));
+                }
+            };
+            port.postMessage("flush");
+        });
+    }
+
+    // Cues play through the capture graph's own output, so they share the microphone's audio route
+    // and never feed the worklet that records speech.
+    function playCue(run, name) {
+        const context = run.context;
+        const buffer = run.cues?.[name];
+        if (context?.state !== "running" || !buffer) return null;
+
+        try {
+            const player = context.createBufferSource();
+            player.buffer = buffer;
+            player.connect(context.destination);
+            player.start();
+            const finished = new Promise(resolve => {
+                const timer = setTimeout(resolve, Math.ceil(buffer.duration * 1000) + 200);
+                player.onended = () => {
+                    clearTimeout(timer);
+                    resolve();
+                };
+            });
+            return { player, finished };
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function stopCue(cue) {
+        try {
+            cue?.player.stop();
+        } catch (_) {}
+    }
+
+    function stop(id, flush = false, playTone = false) {
+        if (closing?.id === id) return closing.drained;
+        if (!capture) return Promise.resolve({ tracksEnded: true });
+        if (capture.id !== id) return Promise.resolve({ tracksEnded: false });
+
+        const stopped = capture;
+        capture = null;
+        clearTimeout(stopped.deadline);
+        stopped.events.abort();
+        stopCue(stopped.cue);
+        const tracks = stopped.stream?.getTracks() ?? [];
+        for (const track of tracks) track.stop();
+
+        const tracksEnded = tracks.every(track => track.readyState === "ended");
+        // The cue uses the existing graph so playback can begin while the final audio drains.
+        const tone = playTone && tracksEnded ? playCue(stopped, "stop") : null;
+        const port = stopped.worklet?.port;
+        const tail = flush && port ? drain(port) : Promise.resolve([]);
+        const drained = tail.then(pending => ({ tracksEnded, pending }));
+        const closed = drained.then(() => closeGraph(stopped, tone?.finished)).catch(() => false);
+        closing = { id, drained, closed, tone };
+        return drained;
+    }
+
+    function silenceCues(id) {
+        if (capture?.id === id) stopCue(capture.cue);
+        if (closing?.id === id) stopCue(closing.tone);
+    }
+
+    async function waitForClose(id) {
+        const job = closing;
+        if (!job) return true;
+        if (job.id !== id) return false;
+        const closed = await job.closed;
+        if (closing === job) closing = null;
+        return closed;
+    }
+
+    async function closeGraph(run, toneFinished) {
+        run.worklet?.port.close();
+        run.source?.disconnect();
+        run.worklet?.disconnect();
+        const context = run.context;
+        if (toneFinished) await toneFinished;
+        if (context && context.state !== "closed") {
+            await context.close().catch(() => {});
+        }
+        if (navigator.audioSession) navigator.audioSession.type = "auto";
+        return !context || context.state === "closed";
+    }
+
+    function fail(id, error) {
+        if (capture?.id !== id) return;
+        void stop(id).catch(() => {});
+        post({ kind: "error", id, error });
+    }
+
+    // The keyboard injects the bundled cues as base64 WAV data before this script runs.
+    const encodedCues = window.evenPhraseCues ?? {};
+    let cueBytes = null;
+
+    // Decodes the cues for this run's graph. A cue that fails to decode is skipped.
+    async function prepareCues(run) {
+        cueBytes ??= Object.fromEntries(Object.entries(encodedCues).map(([name, encoded]) =>
+            [name, Uint8Array.from(atob(encoded), byte => byte.charCodeAt(0))]));
+        const cues = {};
+        for (const [name, bytes] of Object.entries(cueBytes)) {
+            try {
+                cues[name] = await run.context.decodeAudioData(bytes.slice().buffer);
+            } catch (_) {}
+        }
+        run.cues = cues;
+    }
+
+    // The start cue plays once the microphone is live. Its frames, plus the output's latency, are
+    // sent as silence so the cue can't reach the transcript.
+    function playStartCue(run, latency) {
+        const buffer = run.cues?.start;
+        if (!buffer || capture !== run) return;
+        const frames = Math.ceil((buffer.duration + latency) * run.context.sampleRate);
+        run.worklet?.port.postMessage({ silence: frames });
+        run.cue = playCue(run, "start");
+    }
+
+    // Recording a Bluetooth headset's microphone switches it to call mode, which plays everything,
+    // cues included, at call quality. With Bluetooth output, the page records through the phone.
+    // WebKit reveals device IDs only after a grant, so the page remembers the phone's microphone.
+    const phoneMicrophoneKey = "phone-microphone";
+
+    function rememberedPhoneMicrophone() {
+        try {
+            return localStorage.getItem(phoneMicrophoneKey);
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function rememberPhoneMicrophone(deviceId) {
+        try {
+            if (deviceId) localStorage.setItem(phoneMicrophoneKey, deviceId);
+            else localStorage.removeItem(phoneMicrophoneKey);
+        } catch (_) {}
+    }
+
+    function microphoneConstraints(deviceId) {
+        const audio = { channelCount: 1, echoCancellation: false, autoGainControl: false, noiseSuppression: false };
+        if (deviceId) audio.deviceId = { exact: deviceId };
+        return { audio, video: false };
+    }
+
+    async function openMicrophone(input) {
+        const deviceId = input.phone && input.route === "bluetooth" ? rememberedPhoneMicrophone() : null;
+        if (deviceId) {
+            try {
+                return await navigator.mediaDevices.getUserMedia(microphoneConstraints(deviceId));
+            } catch (error) {
+                if (error.name !== "OverconstrainedError" && error.name !== "NotFoundError") throw error;
+                rememberPhoneMicrophone(null);
+            }
+        }
+        return navigator.mediaDevices.getUserMedia(microphoneConstraints());
+    }
+
+    // Learns the phone's microphone from a dictation on the phone's own speaker, or, with Bluetooth
+    // output, from the inputs other than the headphones once the page may list them.
+    async function learnPhoneMicrophone(input, track) {
+        if (!input.phone) return;
+        if (input.route === "phone") {
+            rememberPhoneMicrophone(track.getSettings().deviceId);
+            return;
+        }
+        if (input.route !== "bluetooth" || rememberedPhoneMicrophone()) return;
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const phone = devices.find(device => device.kind === "audioinput" && device.deviceId &&
+            device.label && !input.headphones.includes(device.label));
+        if (phone) rememberPhoneMicrophone(phone.deviceId);
+    }
+
+    async function start(id, sampleRate, watchdogMilliseconds, setup) {
+        if (capture !== null || closing !== null) return;
+
+        const run = { id, events: new AbortController() };
+        capture = run;
+        run.deadline = setTimeout(() => fail(id, "RecordingTimeout"), watchdogMilliseconds);
+
+        try {
+            if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+                throw new Error("Microphone capture is unavailable in this WebKit context.");
+            }
+            const audioSession = navigator.audioSession;
+            if (audioSession) audioSession.type = "play-and-record";
+
+            const stream = await openMicrophone(setup.input);
+            if (capture !== run) {
+                stream.getTracks().forEach(track => track.stop());
+                return;
+            }
+
+            run.stream = stream;
+            const track = stream.getAudioTracks()[0];
+            const interrupted = () => fail(id, "CaptureInterrupted");
+            const options = { signal: run.events.signal };
+            track.addEventListener("mute", interrupted, options);
+            track.addEventListener("ended", interrupted, options);
+            audioSession?.addEventListener("statechange", () => {
+                if (audioSession.state === "interrupted") interrupted();
+            }, options);
+            const context = new AudioContext(sampleRate ? { sampleRate } : {});
+            run.context = context;
+            const cuesReady = setup.cues ? prepareCues(run).catch(() => {}) : null;
+            context.addEventListener("statechange", () => {
+                if (context.state === "interrupted") interrupted();
+            }, options);
+            post({ kind: "format", id, sampleRate: context.sampleRate });
+            const module = URL.createObjectURL(new Blob(
+                [document.getElementById("worklet-source").textContent], { type: "text/javascript" }
+            ));
+            try {
+                await context.audioWorklet.addModule(module);
+            } finally {
+                URL.revokeObjectURL(module);
+            }
+            if (capture !== run) return;
+
+            run.source = context.createMediaStreamSource(stream);
+            run.worklet = new AudioWorkletNode(context, "pcm-capture", {
+                numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit"
+            });
+            run.worklet.port.onmessage = ({ data }) => {
+                if (capture !== run) return;
+                post({ kind: "pcm", id, encoded: encode(data) });
+            };
+            run.worklet.onprocessorerror = () => fail(id, "WorkletStopped");
+            run.source.connect(run.worklet);
+            await context.resume();
+            if (track.muted || context.state === "interrupted" || audioSession?.state === "interrupted") {
+                interrupted();
+                return;
+            }
+            void learnPhoneMicrophone(setup.input, track).catch(() => {});
+            if (cuesReady) {
+                await cuesReady;
+                playStartCue(run, setup.cueLatency);
+            }
+        } catch (error) {
+            fail(id, error.name);
+        }
+    }
+
+    window.voiceCapture = { start, stop, silenceCues, waitForClose };
+    window.addEventListener("pagehide", () => {
+        if (capture) fail(capture.id, "The capture page closed.");
+    });
+</script>
+</body>
+</html>

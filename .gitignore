@@ -1,0 +1,42 @@
+# macOS
+.DS_Store
+.AppleDouble/
+._*
+
+# Xcode user state and build products
+xcuserdata/
+*.xcuserstate
+DerivedData/
+/build/
+/Build/
+*.xcarchive/
+*.xcresult/
+*.ipa
+*.dSYM/
+*.dSYM.zip
+
+# Swift Package Manager
+.build/
+/.swiftpm/
+
+# Local editor and agent files
+/.vscode/
+/.idea/
+/.agents/
+*.swp
+*~
+*.log
+
+# Python tooling
+__pycache__/
+*.py[cod]
+/.venv/
+
+# Local configuration and signing credentials
+.env
+.env.*
+!.env.example
+*.local.xcconfig
+*.p12
+*.mobileprovision
+*.provisionprofile
